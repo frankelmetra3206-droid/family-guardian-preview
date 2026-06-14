@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Family Guardian AI — Real-time fraud prevention for seniors." />
+  <meta name="theme-color" content="#1A3A6B" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Family Guardian AI</title>
+  <link rel="stylesheet" href="style.css?v=v2-001" />
+</head>
+
+<!--
+  ===============================================================================
+  Family Guardian AI — V2
+  index.html — Complete application shell
+
+  Structure:
+    A.  #app-header               Branding + protected-user identity
+    B.  #protection-mode          Mode selector (Normal / Senior / Guardian)
+    C.  #caller-screening         Incoming call simulation + live monitoring
+    D.  #transcript-section       Transcript input + Analyze button
+    E.  #results                  Analysis output (hidden when SAFE, dev mode off)
+    F.  #history-section          Analysis history (rolling 50 entries)
+    G.  #contacts-section         Trusted contacts manager
+    H.  #guardian-contacts-section  Guardian contact list (Senior/Guardian mode only)
+    I.  #settings-section         App settings (name, language, toggles)
+    J.  #dev-tools-section        Practice tools (Developer Mode only)
+    K.  Modals                    Stop alert, warning, call-ended, report, sync, trusted-contact
+
+  i18n: Every user-facing string carries data-i18n="key".
+  Script.js resolves keys to the active language on init and on language change.
+  English text is the in-HTML default — page is readable without JavaScript.
+
+  Visibility conventions:
+    .hidden            display: none (toggled by JS)
+    .fga-internal-only visible only when <html> has class fga-dev-mode
+    fga-dev-mode is applied by initDeveloperMode() on page load
+
+  NO inline styles. All visual presentation belongs in style.css.
+  ===============================================================================
+-->
+
+<body class="fga-app">
+
+  <!-- =========================================================================
+       A. APP HEADER
+       Branding bar + identity of the person being protected.
+       Protected user's name is set in Settings, stored in localStorage.
+  ========================================================================= -->
+  <header id="app-header" class="app-header" role="banner">
+    <div class="app-header-inner">
+
+      <div class="app-brand">
+        <span class="app-brand-shield" aria-hidden="true">🛡️</span>
+        <h1 class="app-brand-name">
+          <span data-i18n="brand.name">Family Guardian AI</span>
+        </h1>
+      </div>
+
+      <!-- Populated by JS: "Protecting [Name]" -->
+      <div id="protected-user-display" class="protected-user-display" aria-live="polite"></div>
+
+    </div>
+  </header>
+
+
+  <!-- =========================================================================
+       LIVE PROTECTION DEMO LINK
+       Points to the standalone mobile PWA proof-of-concept (live-demo.html).
+       Self-contained page — does not share state with the app below.
+  ========================================================================= -->
+  <div class="live-demo-link-bar">
+    <a href="live-demo.html" class="btn btn-ghost">🛡️ Try the Live Protection Demo →</a>
+  </div>
+
+
+  <!-- =========================================================================
+       MAIN CONTENT
+  ========================================================================= -->
+  <main id="app-main" class="app-main" role="main">
+
+
+    <!-- -----------------------------------------------------------------------
+         B. PROTECTION MODE SELECTOR
+         Three modes: Normal, Senior, Guardian.
+         Active mode is stored in localStorage and drives all trust + alert logic.
+    ----------------------------------------------------------------------- -->
+    <section id="protection-mode" class="protection-mode-section" aria-labelledby="protection-mode-heading">
+
+      <h2 id="protection-mode-heading" class="section-heading" data-i18n="mode.heading">Protection Mode</h2>
+
+      <div class="mode-btn-group" role="group" aria-labelledby="protection-mode-heading">
+
+        <button type="button" id="mode-btn-normal" class="mode-btn mode-btn-normal"
+                data-level="normal" aria-pressed="false">
+          <span class="mode-btn-icon" aria-hidden="true">🟢</span>
+          <span class="mode-btn-title" data-i18n="mode.normal.title">Normal</span>
+          <span class="mode-btn-desc" data-i18n="mode.normal.desc">Trusted contacts answered freely. Alerts on real danger only.</span>
+        </button>
+
+        <button type="button" id="mode-btn-senior" class="mode-btn mode-btn-senior"
+                data-level="senior" aria-pressed="false">
+          <span class="mode-btn-icon" aria-hidden="true">🟡</span>
+          <span class="mode-btn-title" data-i18n="mode.senior.title">Senior</span>
+          <span class="mode-btn-desc" data-i18n="mode.senior.desc">New contacts monitored for 30 days. Family alerted on scams.</span>
+        </button>
+
+        <button type="button" id="mode-btn-guardian" class="mode-btn mode-btn-guardian"
+                data-level="guardian" aria-pressed="false">
+          <span class="mode-btn-icon" aria-hidden="true">🔴</span>
+          <span class="mode-btn-title" data-i18n="mode.guardian.title">Guardian</span>
+          <span class="mode-btn-desc" data-i18n="mode.guardian.desc">Maximum protection. New contacts approved by family only.</span>
+        </button>
+
+      </div>
+
+      <!-- Plain-language summary of the active mode -->
+      <p id="mode-summary" class="mode-summary" role="status" aria-live="polite">
+        <!-- Populated by JS -->
+      </p>
+
+      <!-- Shown in Senior/Guardian when a Guardian answer is required -->
+      <p id="mode-requirement-notice" class="mode-requirement-notice hidden" role="status" aria-live="polite">
+        <!-- e.g. "This call requires Family Guardian monitoring." -->
+      </p>
+
+    </section>
+    <!-- /protection-mode -->
+
+
+    <!-- -----------------------------------------------------------------------
+         C. CALLER SCREENING — INCOMING CALL SIMULATION
+         User enters a phone number (simulating an incoming call). System looks up
+         the contact, determines trust status, shows answer buttons, and manages
+         the live call.
+
+         Sub-sections:
+           C1. Caller identity input
+           C2. Caller trust status display
+           C3. Screen button + answer buttons + hang-up
+           C4. Consent / screening message preview
+           C5. Live call controls (start/stop listening, disclosure)
+           C6. Live emergency banner
+           C7. Trusted-call monitoring status
+    ----------------------------------------------------------------------- -->
+    <section id="caller-screening" class="caller-screening-section" aria-labelledby="caller-screening-heading">
+
+      <h2 id="caller-screening-heading" class="section-heading" data-i18n="screening.heading">Incoming Call</h2>
+
+      <!-- C1. Caller identity input -->
+      <div class="caller-identity-fields">
+
+        <label class="caller-field" for="caller-phone">
+          <span class="caller-field-label" data-i18n="screening.phone.label">Phone Number</span>
+          <input type="tel" id="caller-phone" class="caller-phone-input"
+                 placeholder="(555) 000-0000" data-i18n-placeholder="screening.phone.placeholder"
+                 autocomplete="off" inputmode="tel" aria-describedby="caller-phone-hint" />
+          <span id="caller-phone-hint" class="field-hint" data-i18n="screening.phone.hint">Enter the caller's number to identify them.</span>
+        </label>
+
+        <label class="caller-field caller-field-optional" for="caller-name">
+          <span class="caller-field-label" data-i18n="screening.name.label">
+            Caller Name <span class="optional-tag" data-i18n="field.optional">(optional)</span>
+          </span>
+          <input type="text" id="caller-name" class="caller-name-input"
+                 placeholder="e.g. Dr. Smith's Office" data-i18n-placeholder="screening.name.placeholder"
+                 autocomplete="off" />
+        </label>
+
+      </div>
+
+      <!-- C2. Caller trust status display -->
+      <div id="caller-trust-display" class="caller-trust-display hidden" aria-live="polite">
+        <!-- Populated by JS: contact name, trust badge, observation notice, Guardian approval state -->
+      </div>
+
+      <!-- C3. Answer choice buttons -->
+      <div id="answer-choice" class="answer-choice">
+
+        <button type="button" id="screen-caller-btn" class="btn btn-screen-caller"
+                data-i18n="screening.screen.btn">Screen This Caller</button>
+
+        <div id="answer-buttons" class="answer-buttons hidden">
+          <button type="button" id="answer-normal-btn" class="btn btn-answer-normal hidden"
+                  data-i18n="answer.normal">Answer Normally</button>
+          <button type="button" id="answer-guardian-btn" class="btn btn-answer-guardian"
+                  data-i18n="answer.guardian">Answer with Family Guardian</button>
+        </div>
+
+        <button type="button" id="hang-up-btn" class="btn btn-hang-up hidden"
+                data-i18n="screening.hangup.btn">Hang Up</button>
+
+      </div>
+
+      <!-- C4. Consent / screening message block -->
+      <div id="consent-block" class="consent-block hidden" aria-labelledby="consent-intro">
+        <p id="consent-intro" class="consent-intro" data-i18n="consent.intro">Before continuing, the caller would hear:</p>
+        <div id="consent-message" class="consent-message" aria-live="polite">
+          <!-- Populated by JS based on caller trust tier and language -->
+        </div>
+      </div>
+
+      <!-- C5. Live call controls -->
+      <div id="live-call-controls" class="live-call-controls hidden">
+
+        <p class="live-call-hint" data-i18n="live.hint">Speak or paste the caller's words below to analyze the call in real time.</p>
+
+        <div class="live-listening-buttons">
+          <button type="button" id="start-listening-btn" class="btn btn-listen-start"
+                  data-i18n="live.start">Start Listening</button>
+          <button type="button" id="stop-listening-btn" class="btn btn-listen-stop"
+                  disabled data-i18n="live.stop">Stop Listening</button>
+        </div>
+
+        <!-- Microphone permission disclosure — shown before first use -->
+        <div id="speech-disclosure" class="speech-disclosure hidden">
+          <p class="speech-disclosure-text" data-i18n="live.disclosure">
+            The microphone transcribes this call to check for scam patterns.
+            Voice recognition is handled by your device's built-in speech service and
+            may be processed by your device manufacturer. Family Guardian does not
+            store audio or transcripts.
+          </p>
+          <button type="button" id="accept-microphone-btn" class="btn btn-accept-mic"
+                  data-i18n="live.disclosure.accept">OK, Start Listening</button>
+        </div>
+
+        <!-- Live status indicator while microphone is active -->
+        <p id="listening-status" class="listening-status hidden" role="status" aria-live="polite">
+          <span class="listening-indicator" aria-hidden="true"></span>
+          <span id="listening-status-text" data-i18n="live.listening">Listening…</span>
+        </p>
+
+      </div>
+      <!-- /live-call-controls -->
+
+      <!-- C6. Live emergency banner
+           Shown mid-call when HIGH RISK is detected during live transcription.
+           Stays visible until call ends or is manually dismissed. -->
+      <div id="live-emergency-banner" class="live-emergency-banner hidden"
+           role="alert" aria-live="assertive" aria-atomic="true">
+        <span class="live-emergency-icon" aria-hidden="true">🛑</span>
+        <span id="live-emergency-text" class="live-emergency-text" data-i18n="live.emergency">
+          SCAM DETECTED — Do not send money, codes, or personal information.
+        </span>
+      </div>
+
+      <!-- C7. Trusted-call monitoring status
+           Shows current phase (FULL / REDUCED / ESCALATED) during a Guardian
+           call with a matched trusted contact. Hidden when no monitoring is active. -->
+      <p id="trusted-monitoring-status" class="trusted-monitoring-status hidden"
+         role="status" aria-live="polite">
+        <!-- e.g. "Full monitoring active for the first 60 seconds." -->
+      </p>
+
+      <!-- C8. "Continue the Call" confirmation
+           Visible confirmation shown after the user dismisses the Stop Alert
+           modal via "Continue the Call" -- mirrors the aria-live announcement
+           so sighted users get the same feedback screen readers receive. -->
+      <p id="continue-call-status" class="continue-call-status hidden"
+         role="status" aria-live="polite"></p>
+
+    </section>
+    <!-- /caller-screening -->
+
+
+    <!-- -----------------------------------------------------------------------
+         D. TRANSCRIPT INPUT
+         Textarea for pasting or typing what the caller said.
+         Analyze button triggers the full detection engine.
+         Reset clears transcript + results.
+    ----------------------------------------------------------------------- -->
+    <section id="transcript-section" class="transcript-section" aria-labelledby="transcript-label">
+
+      <label id="transcript-label" class="section-heading" for="transcript" data-i18n="transcript.label">
+        Call Transcript
+      </label>
+
+      <p class="transcript-hint" data-i18n="transcript.hint">
+        Paste what the caller said, or use the microphone above to transcribe a live call.
+      </p>
+
+      <textarea id="transcript" class="transcript-input" rows="8"
+                placeholder="Type or paste the caller's words here…"
+                data-i18n-placeholder="transcript.placeholder"
+                aria-describedby="transcript-label"
+                autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+
+      <div class="transcript-actions">
+        <button type="button" id="analyze-btn" class="btn btn-primary btn-analyze"
+                data-i18n="transcript.analyze">Analyze Call</button>
+        <button type="button" id="reset-transcript-btn" class="btn btn-secondary btn-reset"
+                data-i18n="transcript.reset">Reset</button>
+      </div>
+
+    </section>
+    <!-- /transcript-section -->
+
+
+    <!-- -----------------------------------------------------------------------
+         E. RESULTS SECTION
+         Hidden by default. Revealed for CAUTION / SUSPICIOUS / HIGH RISK.
+         Also revealed for SAFE when Developer Mode is ON (Smoke Detector Principle).
+
+         Sub-sections:
+           E1.  #scam-alert-card          Primary alert card (all users)
+           E2.  #action-recommendation    Plain-language "what to do"
+           E3.  #view-report-btn          Opens Alert Report modal
+           E4.  #trusted-caller-alert     Trusted contact + scam phrases warning
+           E4b. #high-risk-explainer      Plain-language detail card (HIGH RISK only, all users)
+           E5.  .results-detail           Full breakdown (DEV MODE only):
+                  E5a.  #ai-summary-card
+                  E5b.  #explainable-summary
+                  E5c.  #detailed-explanation-card (+ #human-explanations)
+                  E5d.  #relationship-context-card
+                  E5e.  .analysis-hero (score ring + confidence + level badge)
+                  E5f.  #manipulation-tactics-card
+                  E5g.  #risk-factors-card / #protective-factors-card
+                  E5h.  #points-added-card / #points-removed-card
+                  E5i.  #scam-categories-card
+                  E5j.  #matched-phrases-card
+                  E5k.  #recommended-actions-card
+                  E5l.  #warning-card
+                  E5m.  #trusted-contact-action-panel
+                  E5n.  #guardian-report-sharing
+           E6.  #debug-panel              Raw output (DEV MODE only)
+    ----------------------------------------------------------------------- -->
+    <section id="results" class="results-section hidden"
+             aria-labelledby="results-heading" aria-live="polite">
+
+      <h2 id="results-heading" class="sr-only" data-i18n="results.heading">Analysis Results</h2>
+
+      <!-- E0. Safe Result Confirmation
+           Shown when no scam patterns are detected. Replaces the silent blank
+           state that previously appeared for safe calls. -->
+      <div id="safe-result-card" class="safe-result-card hidden" role="status" aria-live="polite">
+        <p class="safe-result-icon" aria-hidden="true">✅</p>
+        <p class="safe-result-message">This call looks safe. No scam patterns were found.</p>
+      </div>
+
+      <!-- E1. Senior Scam Alert Card
+           Primary alert shown to the senior. Large, high-contrast, unmissable.
+           Hidden for SAFE and EDUCATIONAL CONTENT. -->
+      <article id="scam-alert-card" class="scam-alert-card hidden" role="alert" aria-atomic="true">
+        <p id="scam-alert-emoji" class="scam-alert-emoji" aria-hidden="true"></p>
+        <h3 id="scam-alert-title" class="scam-alert-title"></h3>
+        <p id="scam-alert-message" class="scam-alert-message"></p>
+      </article>
+
+      <!-- E2. Action Recommendation -->
+      <div id="action-recommendation" class="action-recommendation hidden" role="status" aria-live="polite">
+        <p class="action-recommendation-label" data-i18n="results.action.label">What to do</p>
+        <p id="action-recommendation-text" class="action-recommendation-text"></p>
+      </div>
+
+      <!-- E2b. Safety Pause Card
+           Core behavior-change intervention. Shown to all users for CAUTION,
+           SUSPICIOUS, and HIGH RISK results. Contains a plain-language message
+           and a one-tap call button for the user's primary trusted contact. -->
+      <div id="safety-pause-card" class="safety-pause-card hidden" role="status" aria-live="polite">
+        <div class="safety-pause-body">
+          <p id="safety-pause-heading" class="safety-pause-heading">Take Your Time</p>
+          <p id="safety-pause-message" class="safety-pause-message"></p>
+        </div>
+        <a id="safety-pause-contact-btn" class="btn btn-safety-pause-contact" href="#contacts-section">
+          Talk to Someone You Trust
+        </a>
+      </div>
+
+      <!-- E3. View Report Button -->
+      <button type="button" id="view-report-btn" class="btn btn-view-report hidden"
+              data-i18n="results.view-report" aria-haspopup="dialog">Show Details</button>
+
+      <!-- E4. Trusted Caller Alert
+           Warns when a trusted contact's call contains high-risk scam patterns. -->
+      <div id="trusted-caller-alert" class="trusted-caller-alert hidden" role="alert">
+        <strong data-i18n="results.trusted-caller-alert.label">Warning:</strong>
+        <span id="trusted-caller-alert-text" class="trusted-caller-alert-text"></span>
+      </div>
+
+
+      <!-- E4b. High-Risk Explainer
+           Plain-language detail card shown to ALL users (not just Developer
+           Mode) when a result is HIGH RISK. Surfaces data the engine already
+           computes — score, matched categories, human-readable explanations,
+           and the full recommendations list — that was previously visible
+           only in the Developer Mode panels below. No detection logic
+           changes; presentation only. -->
+      <section id="high-risk-explainer" class="high-risk-explainer hidden"
+               aria-labelledby="high-risk-explainer-heading">
+
+        <h3 id="high-risk-explainer-heading" class="high-risk-explainer-heading"
+            data-i18n="results.detail-title">Your Call Analysis</h3>
+
+        <!-- 1. Risk score -->
+        <div class="high-risk-score-row">
+          <span class="high-risk-block-label" data-i18n="results.score.label">Risk Score</span>
+          <span class="high-risk-score-value"><span id="high-risk-score-value">0</span> <span aria-hidden="true" data-i18n="results.score.outof">/ 100</span></span>
+        </div>
+
+        <!-- 2. Detected categories as badges -->
+        <div class="high-risk-section">
+          <p class="high-risk-block-label" data-i18n="results.categories.title">Scam Categories Detected</p>
+          <ul id="high-risk-category-badges" class="high-risk-category-badges"></ul>
+        </div>
+
+        <!-- 3. Why this was flagged -->
+        <div class="high-risk-section">
+          <p class="high-risk-block-label" data-i18n="results.highrisk.why-flagged">Why this was flagged</p>
+          <ul id="high-risk-why-list" class="high-risk-why-list"></ul>
+        </div>
+
+        <!-- 4. What the caller may be trying to do (shown only when the
+             engine's category explanation data supports it) -->
+        <div id="high-risk-intent-block" class="high-risk-section hidden">
+          <p class="high-risk-block-label" data-i18n="results.highrisk.caller-intent">What the caller may be trying to do</p>
+          <p id="high-risk-intent-text" class="high-risk-intent-text"></p>
+        </div>
+
+        <!-- 5. Full recommended actions, including Safety Pause guidance -->
+        <div class="high-risk-section">
+          <p class="high-risk-block-label" data-i18n="results.actions.title">Recommended Actions</p>
+          <ul id="high-risk-actions-list" class="high-risk-actions-list"></ul>
+        </div>
+
+        <!-- 6. Trusted Contact / "Call [Name]" action is already rendered
+             above by the Safety Pause card (#safety-pause-contact-btn) for
+             every CAUTION/SUSPICIOUS/HIGH RISK result — not duplicated here. -->
+
+      </section>
+      <!-- /high-risk-explainer -->
+
+
+      <!-- E5. Detailed Breakdown — DEV MODE ONLY -->
+      <div class="results-detail fga-internal-only">
+
+        <header class="results-detail-header">
+          <p class="results-detail-badge" data-i18n="results.explainable-badge">Explainable AI</p>
+          <h3 class="results-detail-title" data-i18n="results.detail-title">Your Call Analysis</h3>
+          <p class="results-detail-subtitle" data-i18n="results.detail-subtitle">
+            Written in plain language so you understand exactly what was found.
+          </p>
+        </header>
+
+        <!-- E5a. AI Summary Card -->
+        <article id="ai-summary-card" class="analysis-card analysis-card-summary">
+          <header class="analysis-card-header">
+            <span class="analysis-card-step" aria-hidden="true">★</span>
+            <h4 class="analysis-card-title" data-i18n="results.summary.title">Family Guardian AI Summary</h4>
+          </header>
+          <div class="analysis-card-body">
+            <p id="ai-summary-text" class="ai-summary-text" role="status"></p>
+          </div>
+        </article>
+
+        <!-- E5b. Explainable Summary -->
+        <div id="explainable-summary" class="explainable-summary" role="status" aria-live="polite">
+          <!-- e.g. "This call appears SAFE because…" -->
+        </div>
+
+        <!-- E5c. Detailed Risk Explanation -->
+        <article id="detailed-explanation-card" class="analysis-card analysis-card-explanation">
+          <header class="analysis-card-header">
+            <span class="analysis-card-step" aria-hidden="true">1</span>
+            <h4 class="analysis-card-title" data-i18n="results.explanation.title">Detailed Risk Explanation</h4>
+          </header>
+          <div class="analysis-card-body">
+            <p id="detailed-explanation-text" class="detailed-explanation-text"></p>
+            <div id="human-explanations" class="human-explanations hidden">
+              <p class="human-explanations-heading" data-i18n="results.explanation.what-this-means">What this type of scam may mean</p>
+              <div id="human-explanations-list" class="human-explanations-list"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- E5d. Relationship Context Card
+             Shown when transcript contains family/relationship urgency language. -->
+        <article id="relationship-context-card" class="analysis-card analysis-card-relationship hidden">
+          <header class="analysis-card-header">
+            <span class="analysis-card-step" aria-hidden="true">1a</span>
+            <h4 class="analysis-card-title" data-i18n="results.relationship.title">Family &amp; Relationship Language</h4>
+          </header>
+          <div class="analysis-card-body">
+            <p id="relationship-context-summary" class="relationship-context-summary"></p>
+            <ul id="relationship-context-list" class="relationship-context-list"></ul>
+          </div>
+        </article>
+
+        <!-- E5e. Analysis Hero — Score Ring + Confidence Bar + Risk Level Badge -->
+        <div class="analysis-hero analysis-card">
+          <div class="analysis-hero-inner">
+
+            <!-- Risk Score Ring -->
+            <div class="analysis-score-block">
+              <span class="analysis-block-label" data-i18n="results.score.label">Risk Score</span>
+              <div id="risk-score-ring" class="risk-score-ring" style="--score-pct: 0"
+                   role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Risk score">
+                <div class="risk-score-inner">
+                  <span id="risk-score" class="risk-score-value">0</span>
+                  <span class="risk-score-max" aria-hidden="true" data-i18n="results.score.outof">/ 100</span>
+                </div>
+              </div>
+              <p class="analysis-score-caption" data-i18n="results.score.caption">Higher = greater danger</p>
+            </div>
+
+            <!-- Confidence Bar -->
+            <div class="analysis-confidence-block">
+              <span class="analysis-block-label" data-i18n="results.confidence.label">Confidence</span>
+              <div id="confidence-display" class="confidence-display"
+                   role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="confidence-bar" class="confidence-bar">
+                  <div id="confidence-fill" class="confidence-fill"></div>
+                </div>
+                <span id="confidence-value" class="confidence-value">0%</span>
+              </div>
+            </div>
+
+            <!-- Risk Level Badge -->
+            <div class="analysis-level-block">
+              <span class="analysis-block-label" data-i18n="results.level.label">Risk Level</span>
+              <div id="risk-level-badge" class="risk-level-badge risk-level-safe" aria-live="polite">SAFE</div>
+              <p id="classification-helper" class="classification-helper" aria-live="polite"></p>
+            </div>
+
+          </div>
+        </div>
+        <!-- /analysis-hero -->
+
+        <!-- E5f. Manipulation Tactics -->
+        <article id="manipulation-tactics-card" class="analysis-card analysis-card-tactics hidden">
+          <header class="analysis-card-header">
+            <span class="analysis-card-step" aria-hidden="true">2</span>
+            <h4 class="analysis-card-title" data-i18n="results.tactics.title">Manipulation Tactics Detected</h4>
+          </header>
+          <div class="analysis-card-body">
+            <ul id="manipulation-tactics-list" class="manipulation-tactics-list"></ul>
+          </div>
+        </article>
+
+        <!-- E5g. Risk Factors / Protective Factors -->
+        <div class="analysis-factors-row">
+
+          <article id="risk-factors-card" class="analysis-card analysis-card-risk-factors hidden">
+            <header class="analysis-card-header">
+              <span class="analysis-card-step" aria-hidden="true">3</span>
+              <h4 class="analysis-card-title" data-i18n="results.risk-factors.title">Risk Factors</h4>
+            </header>
+            <div class="analysis-card-body">
+              <ul id="risk-factors-list" class="risk-factors-list"></ul>
+            </div>
+          </article>
+
+          <article id="protective-factors-card" class="analysis-card analysis-card-protective-factors hidden">
+            <header class="analysis-card-header">
+              <span class="analysis-card-step" aria-hidden="true">3b</span>
+              <h4 class="analysis-card-title" data-i18n="results.protective-factors.title">Protective Factors</h4>
+            </header>
+            <div class="analysis-card-body">
+              <ul id="protective-factors-list" class="protective-factors-list"></ul>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- E5h. Points Added / Points Removed
+             Explainable AI score breakdown — every phrase that changed the score,
+             with its individual point contribution. No black box. -->
+        <div class="analysis-points-row">
+
+          <article id="points-added-card" class="analysis-card analysis-card-points-added hidden">
+            <header class="analysis-card-header">
+              <span class="analysis-card-step" aria-hidden="true">+</span>
+              <h4 class="analysis-card-title" data-i18n="results.points-added.title">What Raised the Score</h4>
+            </header>
+            <div class="analysis-card-body">
+              <ul id="points-added-list" class="points-list points-added-list"></ul>
+            </div>
+          </article>
+
+          <article id="points-removed-card" class="analysis-card analysis-card-points-removed hidden">
+            <header class="analysis-card-header">
+              <span class="analysis-card-step" aria-hidden="true">−</span>
+              <h4 class="analysis-card-title" data-i18n="results.points-removed.title">What Lowered the Score</h4>
+            </header>
+            <div class="analysis-card-body">
+              <ul id="points-removed-list" class="points-list points-removed-list"></ul>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- E5i. Scam Categories -->
+        <article id="scam-categories-card" class="analysis-card analysis-card-categories hidden">
+          <header class="analysis-card-header">
+            <span class="analysis-card-step" aria-hidden="true">4</span>
+            <h4 class="analysis-card-title" data-i18n="results.categories.title">Scam Categories Detected</h4>
+          </header>
+          <div class="analysis-card-body">
+            <ul id="scam-categories-list" class="scam-categories-list"></ul>
+          </div>
+        </article>
+
+        <!-- E5j. Matched Phrases -->
+        <article id="matched-phrases-card" class="analysis-card analysis-card-phrases hidden">
+          <header class="analysis-card-header">
+            <span class="analysis-card-step" aria-hidden="true">5</span>
+            <h4 class="analysis-card-title" data-i18n="results.phrases.title">Phrases That Raised Concern</h4>
+          </header>
+          <div class="analysis-card-body">
+            <ul id="matched-phrases-list" class="matched-phrases-list"></ul>
+          </div>
+        </article>
+
+        <!-- E5k. Recommended Actions -->
+        <article id="recommended-actions-card" class="analysis-card analysis-card-actions hidden">
+          <header class="analysis-card-header">
+            <span class="analysis-card-step" aria-hidden="true">6</span>
+            <h4 class="analysis-card-title" data-i18n="results.actions.title">Recommended Actions</h4>
+          </header>
+          <div class="analysis-card-body">
+            <ul id="recommended-actions-list" class="recommended-actions-list"></ul>
+          </div>
+        </article>
+
+        <!-- E5l. Warning Card
+             Single-language warning — active language setting only (Decision 2C).
+             V1's simultaneous English + Spanish display has been removed. -->
+        <div id="warning-card" class="warning-card hidden" role="alert" aria-live="polite">
+          <div id="warning-card-inner" class="warning-card-inner">
+            <p id="warning-card-heading" class="warning-card-heading" data-i18n="results.warning.heading">
+              Important Warning
+            </p>
+            <p id="warning-text" class="warning-text"></p>
+            <div id="user-id-warning" class="user-id-warning hidden">
+              <p class="user-id-warning-text" data-i18n="results.warning.userid">
+                This call asked for personal identification. Never share your Social Security
+                number, date of birth, or account numbers with an unverified caller.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- E5m. Trusted Contact Action Panel
+             Senior/Guardian mode when risk is elevated. One-tap trusted contact access. -->
+        <div id="trusted-contact-action-panel" class="trusted-contact-action-panel hidden"
+             role="complementary" aria-label="Trusted contact actions">
+          <p class="trusted-contact-action-label" data-i18n="results.trusted-action.label">
+            Need help? Contact someone you trust.
+          </p>
+          <div class="trusted-contact-action-buttons">
+            <button type="button" id="call-trusted-contact-btn" class="btn btn-call-trusted"
+                    data-i18n="results.trusted-action.call">Call Trusted Contact</button>
+            <button type="button" id="send-warning-btn" class="btn btn-send-warning"
+                    data-i18n="results.trusted-action.send-warning">Send Alert to Family</button>
+          </div>
+          <p id="trusted-contact-action-status" class="trusted-contact-action-status hidden" aria-live="polite"></p>
+        </div>
+
+        <!-- E5n. Guardian Report Sharing
+             Senior/Guardian mode. Shares an anonymized alert summary with Guardian Contacts.
+             No transcript content is ever shared. -->
+        <div id="guardian-report-sharing" class="guardian-report-sharing hidden">
+          <button type="button" id="share-guardian-report-btn" class="btn btn-share-report"
+                  data-i18n="results.guardian-report.btn">Share Alert Summary with Family</button>
+          <p id="guardian-report-status" class="guardian-report-status hidden" aria-live="polite"></p>
+        </div>
+
+      </div>
+      <!-- /results-detail -->
+
+
+      <!-- E6. Debug Panel — DEV MODE ONLY -->
+      <details id="debug-panel" class="debug-panel fga-internal-only hidden">
+        <summary class="debug-panel-summary" data-i18n="debug.summary">Debug — Raw Analysis Output</summary>
+        <div id="debug-panel-content" class="debug-panel-content">
+          <!-- Populated by JS: raw signal list, matched phrases, per-phrase
+               score contributions, classification metadata -->
+        </div>
+      </details>
+
+    </section>
+    <!-- /results -->
+
+
+    <!-- -----------------------------------------------------------------------
+         F. ANALYSIS HISTORY
+         Rolling 50-entry log. Stores: timestamp + risk level + categories only.
+         No transcript text stored (Decision 1B — no transcript in history).
+    ----------------------------------------------------------------------- -->
+    <section id="history-section" class="history-section fga-internal-only" aria-labelledby="history-heading">
+
+      <div class="section-header-row">
+        <h2 id="history-heading" class="section-heading" data-i18n="history.heading">Recent Calls</h2>
+        <button type="button" id="clear-history-btn" class="btn btn-ghost btn-clear-history hidden"
+                data-i18n="history.clear">Clear</button>
+      </div>
+
+      <div id="analysis-history-list" class="analysis-history-list"
+           aria-live="polite" aria-label="Recent call analysis history">
+        <!-- Populated by JS. Empty state shown when no entries. -->
+        <p class="history-empty-state" data-i18n="history.empty">
+          No recent calls yet. Analyze a call to see results here.
+        </p>
+      </div>
+
+    </section>
+    <!-- /history-section -->
+
+
+    <!-- -----------------------------------------------------------------------
+         G. TRUSTED CONTACTS MANAGER
+         Add, edit, view, and approve trusted contacts.
+         Contact cards show trust status badge only — no numeric score (Decision 8B).
+         Guardian Mode unapproved contacts show "Approve for Guardian Mode" button.
+    ----------------------------------------------------------------------- -->
+    <section id="contacts-section" class="contacts-section" aria-labelledby="contacts-heading">
+
+      <h2 id="contacts-heading" class="section-heading" data-i18n="contacts.heading">Trusted Contacts</h2>
+      <p class="section-hint" data-i18n="contacts.hint">
+        Add the people you trust most. If Family Guardian detects a suspicious call,
+        you can reach them in one tap.
+      </p>
+
+      <!-- Add / Edit contact form -->
+      <form id="trusted-contact-form" class="trusted-contact-form" novalidate
+            aria-label="Add or edit trusted contact">
+
+        <div class="trusted-contact-form-fields">
+
+          <label class="form-field" for="contact-name-input">
+            <span class="form-field-label" data-i18n="contacts.form.name">Name</span>
+            <input type="text" id="contact-name-input" class="form-input"
+                   placeholder="e.g. Sarah Johnson" data-i18n-placeholder="contacts.form.name.placeholder"
+                   autocomplete="off" required />
+          </label>
+
+          <label class="form-field" for="contact-phone-input">
+            <span class="form-field-label" data-i18n="contacts.form.phone">Phone</span>
+            <input type="tel" id="contact-phone-input" class="form-input"
+                   placeholder="(555) 000-0000" data-i18n-placeholder="contacts.form.phone.placeholder"
+                   autocomplete="off" inputmode="tel" required />
+          </label>
+
+          <label class="form-field" for="contact-relationship-input">
+            <span class="form-field-label" data-i18n="contacts.form.relationship">
+              Relationship <span class="optional-tag" data-i18n="field.optional">(optional)</span>
+            </span>
+            <input type="text" id="contact-relationship-input" class="form-input"
+                   placeholder="e.g. Daughter, Doctor, Neighbor"
+                   data-i18n-placeholder="contacts.form.relationship.placeholder"
+                   autocomplete="off" />
+          </label>
+
+        </div>
+
+        <div id="trusted-contact-form-feedback" class="form-feedback hidden" role="alert"></div>
+
+        <div class="trusted-contact-form-actions">
+          <button type="submit" id="contact-submit-btn" class="btn btn-primary"
+                  data-i18n="contacts.form.add">Add Contact</button>
+          <button type="button" id="contact-cancel-edit-btn" class="btn btn-ghost hidden"
+                  data-i18n="contacts.form.cancel">Cancel</button>
+        </div>
+
+        <!-- Hidden: tracks which contact is being edited -->
+        <input type="hidden" id="contact-edit-id" value="" />
+
+      </form>
+
+      <!-- Trusted contacts list
+           Each item rendered by JS via renderTrustedContactItem().
+           Item contains: name, relationship, trust badge, observation notice,
+           edit/remove buttons. Guardian unapproved contacts have Approve button.
+           NO trust score shown (Decision 8B). -->
+      <ul id="trusted-contacts-list" class="trusted-contacts-list"
+          aria-label="Trusted contacts" aria-live="polite">
+      </ul>
+
+    </section>
+    <!-- /contacts-section -->
+
+
+    <!-- -----------------------------------------------------------------------
+         H. GUARDIAN CONTACTS
+         1–3 family members who receive a simulated HIGH RISK alert.
+         Section visible in Senior and Guardian mode only.
+    ----------------------------------------------------------------------- -->
+    <section id="guardian-contacts-section" class="guardian-contacts-section hidden"
+             aria-labelledby="guardian-contacts-heading">
+
+      <h2 id="guardian-contacts-heading" class="section-heading" data-i18n="guardian-contacts.heading">
+        Guardian Contacts
+      </h2>
+      <p class="section-hint" data-i18n="guardian-contacts.hint">
+        These people will receive a discreet alert if a HIGH RISK scam is detected on your call.
+        No call content is shared — only the alert level and time.
+      </p>
+
+      <form id="guardian-contact-form" class="guardian-contact-form" novalidate
+            aria-label="Add guardian contact">
+
+        <div class="guardian-contact-form-fields">
+
+          <label class="form-field" for="guardian-contact-name">
+            <span class="form-field-label" data-i18n="guardian-contacts.form.name">Name</span>
+            <input type="text" id="guardian-contact-name" class="form-input"
+                   placeholder="e.g. Sarah" data-i18n-placeholder="guardian-contacts.form.name.placeholder"
+                   autocomplete="off" required />
+          </label>
+
+          <label class="form-field" for="guardian-contact-phone">
+            <span class="form-field-label" data-i18n="guardian-contacts.form.phone">Phone</span>
+            <input type="tel" id="guardian-contact-phone" class="form-input"
+                   placeholder="(555) 000-0000" data-i18n-placeholder="guardian-contacts.form.phone.placeholder"
+                   autocomplete="off" inputmode="tel" required />
+          </label>
+
+        </div>
+
+        <div id="guardian-contact-form-feedback" class="form-feedback hidden" role="alert"></div>
+
+        <button type="submit" id="guardian-contact-submit-btn" class="btn btn-primary"
+                data-i18n="guardian-contacts.form.add">Add Guardian Contact</button>
+
+      </form>
+
+      <!-- Guardian contacts list. Max 3 entries. -->
+      <ul id="guardian-contacts-list" class="guardian-contacts-list"
+          aria-label="Guardian contacts" aria-live="polite">
+      </ul>
+
+      <!-- Alert simulation log -->
+      <div id="guardian-alert-log" class="guardian-alert-log hidden"
+           aria-label="Guardian contact alert log" aria-live="polite">
+        <p class="guardian-alert-log-heading" data-i18n="guardian-contacts.log.heading">Recent Alerts Sent</p>
+        <ul id="guardian-alert-log-list" class="guardian-alert-log-list"></ul>
+      </div>
+
+    </section>
+    <!-- /guardian-contacts-section -->
+
+
+    <!-- -----------------------------------------------------------------------
+         I. SETTINGS
+         Protected user name, language, auto-unknown protection, developer mode.
+    ----------------------------------------------------------------------- -->
+    <section id="settings-section" class="settings-section" aria-labelledby="settings-heading">
+
+      <h2 id="settings-heading" class="section-heading" data-i18n="settings.heading">Settings</h2>
+
+      <!-- Protected user name -->
+      <label class="form-field" for="protected-user-name">
+        <span class="form-field-label" data-i18n="settings.protected-name.label">Protected Person's Name</span>
+        <span class="form-field-hint" data-i18n="settings.protected-name.hint">Used in the greeting the caller hears.</span>
+        <input type="text" id="protected-user-name" class="form-input"
+               placeholder="e.g. Margaret" data-i18n-placeholder="settings.protected-name.placeholder"
+               autocomplete="given-name" />
+      </label>
+
+      <!-- Language selector -->
+      <label class="form-field" for="language-select">
+        <span class="form-field-label" data-i18n="settings.language.label">Language</span>
+        <span class="form-field-hint" data-i18n="settings.language.hint">
+          All text, alerts, and the caller greeting will use this language.
+        </span>
+        <select id="language-select" class="form-select">
+          <option value="en-US">English (US)</option>
+          <option value="es-US">Español (US)</option>
+          <option value="es-ES">Español (España)</option>
+        </select>
+      </label>
+
+      <!-- Auto-unknown protection toggle -->
+      <div class="form-field form-field-toggle">
+        <div class="form-toggle-text">
+          <label class="form-field-label" for="auto-unknown-protection"
+                 data-i18n="settings.auto-unknown.label">Auto-protect unknown callers</label>
+          <p class="form-field-hint" data-i18n="settings.auto-unknown.hint">
+            Sets "Answer with Family Guardian" as the default for callers not on your contact list.
+          </p>
+        </div>
+        <div class="form-toggle-control">
+          <input type="checkbox" id="auto-unknown-protection" class="form-toggle-input" checked />
+          <span class="form-toggle-visual" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- Hidden dev-mode tap target.
+           Triple-tap this element (or load ?dev=1) to toggle developer tools.
+           Intentionally invisible — not a user-facing control. -->
+      <button type="button" id="dev-mode-tap-target" class="dev-mode-tap-target"
+              aria-hidden="true" tabindex="-1"></button>
+
+    </section>
+    <!-- /settings-section -->
+
+
+    <!-- -----------------------------------------------------------------------
+         J. DEVELOPER TOOLS — PRACTICE & TESTING
+         Visible only when Developer Mode is ON (fga-dev-mode on <html>).
+         Contains: mode banner, engine version, link to Fraud Test Lab.
+    ----------------------------------------------------------------------- -->
+    <section id="dev-tools-section" class="dev-tools-section fga-internal-only"
+             aria-labelledby="dev-tools-heading">
+
+      <h2 id="dev-tools-heading" class="section-heading dev-section-heading"
+          data-i18n="dev.heading">Practice &amp; Testing Tools</h2>
+      <p class="section-hint" data-i18n="dev.hint">
+        For QA, demos, and advanced use only. Not shown in normal operation.
+      </p>
+
+      <div class="dev-mode-banner" role="status">
+        <span aria-hidden="true">⚙️</span>
+        <span data-i18n="dev.banner">Developer Mode — internal panels and debug output are visible.</span>
+      </div>
+
+      <!-- Removed for public demo build: dev-links block linked to
+           test-lab.html, which does not exist anywhere in this repo
+           or the private source repo (pre-existing dangling link,
+           unrelated to packaging this demo). The rest of Developer
+           Mode (banner, engine-version display) is left intact. -->
+
+      <p class="dev-engine-version">
+        <span data-i18n="dev.engine-version">Detection Engine Version:</span>
+        <code id="engine-version-display" class="engine-version-display">
+          <!-- Populated by JS from SCORING_ENGINE_VERSION constant -->
+        </code>
+      </p>
+
+    </section>
+    <!-- /dev-tools-section -->
+
+
+  </main>
+  <!-- /app-main -->
+
+
+  <!-- ===========================================================================
+       K. MODALS
+       All modals use fixed-overlay positioning.
+       Each modal:
+         - role="dialog" or role="alertdialog"
+         - aria-modal="true"
+         - aria-labelledby pointing to its title
+         - class="modal hidden" by default
+         - Backdrop where click-to-dismiss is appropriate
+  =========================================================================== -->
+
+  <!-- K1. FULLSCREEN STOP ALERT
+       Senior/Guardian mode ONLY. Fires on HIGH RISK and qualified SUSPICIOUS.
+       NEVER fires in Normal Mode.
+       Cannot be accidentally dismissed — user must choose an explicit action. -->
+  <div id="stop-alert" class="stop-alert modal hidden"
+       role="alertdialog" aria-modal="true"
+       aria-labelledby="stop-alert-title" aria-describedby="stop-alert-subtitle">
+
+    <div class="stop-alert-inner">
+      <div class="stop-alert-icon" aria-hidden="true"><span class="stop-alert-icon-bang">!</span></div>
+      <h2 id="stop-alert-title" class="stop-alert-title" data-i18n="stop-alert.title">This call shows signs of a scam</h2>
+      <p id="stop-alert-subtitle" class="stop-alert-subtitle" data-i18n="stop-alert.subtitle">
+        Don't share codes, passwords, or send money right now.
+      </p>
+      <div class="stop-alert-actions">
+        <button type="button" id="stop-alert-hangup-btn" class="btn btn-stop-alert-hangup"
+                data-i18n="stop-alert.hangup">Hang Up</button>
+        <button type="button" id="stop-alert-continue-btn" class="btn btn-stop-alert-continue"
+                data-i18n="stop-alert.continue">Continue the Call</button>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- K2. SUSPICIOUS WARNING MODAL
+       Senior/Guardian mode. For SUSPICIOUS results. Dismissible. -->
+  <div id="suspicious-warning-modal" class="suspicious-warning-modal modal hidden"
+       role="alertdialog" aria-modal="true" aria-labelledby="suspicious-warning-title">
+
+    <div class="modal-backdrop" id="suspicious-warning-backdrop"></div>
+    <div class="modal-inner suspicious-warning-inner">
+      <div class="suspicious-warning-icon" aria-hidden="true">⚠️</div>
+      <h2 id="suspicious-warning-title" class="suspicious-warning-title"
+          data-i18n="suspicious-warning.title">Warning</h2>
+      <p id="suspicious-warning-body" class="suspicious-warning-body"></p>
+      <div class="suspicious-warning-actions">
+        <button type="button" id="suspicious-hangup-btn" class="btn btn-suspicious-hangup"
+                data-i18n="suspicious-warning.hangup">Hang Up</button>
+        <button type="button" id="suspicious-continue-btn" class="btn btn-ghost btn-suspicious-continue"
+                data-i18n="suspicious-warning.continue">I understand the risk</button>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- K3. CALL ENDED MODAL
+       Shown automatically when a call ends. Post-call action path. -->
+  <div id="call-ended-modal" class="call-ended-modal modal hidden"
+       role="dialog" aria-modal="true" aria-labelledby="call-ended-title">
+
+    <div class="modal-inner call-ended-inner">
+      <h2 id="call-ended-title" class="call-ended-title" data-i18n="call-ended.title">Call Ended</h2>
+      <div class="call-ended-actions">
+        <button type="button" id="call-ended-report-btn" class="btn btn-ghost"
+                data-i18n="call-ended.view-details" aria-haspopup="dialog">View Details</button>
+        <button type="button" id="call-ended-contact-btn" class="btn btn-ghost"
+                data-i18n="call-ended.contact-trusted">Call a Trusted Person</button>
+        <button type="button" id="call-ended-continue-btn" class="btn btn-primary"
+                data-i18n="call-ended.continue">Continue With Your Day</button>
+      </div>
+      <p id="call-ended-status" class="call-ended-status hidden" aria-live="polite"></p>
+    </div>
+
+  </div>
+
+
+  <!-- K4. ALERT REPORT MODAL
+       Full breakdown for caregiver review. Opened via "Show Details" button.
+       Contains: risk level, categories, risk factors, matched phrases.
+       NO transcript content — summary only. -->
+  <div id="alert-report-modal" class="alert-report-modal modal hidden"
+       role="dialog" aria-modal="true" aria-labelledby="alert-report-title">
+
+    <div class="modal-backdrop" id="alert-report-backdrop"></div>
+    <div class="modal-inner alert-report-inner">
+
+      <div class="modal-header">
+        <h2 id="alert-report-title" class="alert-report-title" data-i18n="alert-report.title">Alert Report</h2>
+        <button type="button" id="alert-report-close-btn" class="btn btn-modal-close"
+                aria-label="Close" data-i18n-aria-label="modal.close">✕</button>
+      </div>
+
+      <div id="alert-report-content" class="alert-report-content">
+        <!-- Populated by JS from lastAlertReportContext -->
+      </div>
+
+      <div class="alert-report-actions">
+        <button type="button" id="alert-report-share-btn" class="btn btn-ghost"
+                data-i18n="alert-report.share">Share with Guardian Contact</button>
+        <p id="alert-report-share-status" class="alert-report-share-status hidden" aria-live="polite"></p>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- K5. TRUSTED CONTACT MODAL
+       Confirms a trusted contact call was initiated or a warning was sent. -->
+  <div id="trusted-contact-modal" class="trusted-contact-modal modal hidden"
+       role="dialog" aria-modal="true" aria-labelledby="trusted-contact-modal-title">
+
+    <div class="modal-backdrop" id="trusted-contact-modal-backdrop"></div>
+    <div class="modal-inner trusted-contact-modal-inner">
+      <h2 id="trusted-contact-modal-title" class="trusted-contact-modal-title"></h2>
+      <p id="trusted-contact-modal-body" class="trusted-contact-modal-body" aria-live="polite"></p>
+      <button type="button" id="trusted-contact-modal-close-btn" class="btn btn-primary"
+              data-i18n="modal.ok">OK</button>
+    </div>
+
+  </div>
+
+
+  <!-- K6. CONTACTS SYNC MODAL — removed. "Sync from Phone" was a dead-end promise
+       with no real phone-system integration. The button was removed from the UI.
+       Re-introduce when real OS contact access is implemented (v3). -->
+
+
+  <!-- ===========================================================================
+       SCREEN READER UTILITIES
+       Live regions for announcements without visible counterparts.
+  =========================================================================== -->
+  <div class="sr-only" aria-live="assertive" aria-atomic="true" id="sr-assertive"></div>
+  <div class="sr-only" aria-live="polite"    aria-atomic="true" id="sr-polite"></div>
+
+
+  <!-- ===========================================================================
+       SCRIPT
+       Cache-busted via query string. Bump v=… when script.js changes.
+  =========================================================================== -->
+  <script src="script.js?v=v2-001"></script>
+
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+  <meta name="description" content="Family Guardian AI — Live Protection Demo (proof of concept)." />
+  <meta name="theme-color" content="#1A3A6B" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FGA Live Demo" />
+  <title>Family Guardian AI — Live Protection Demo</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="style.css?v=v2-001" />
+  <link rel="stylesheet" href="live-demo.css?v=v1" />
+</head>
+
+<!--
+  ===============================================================================
+  Family Guardian AI — Live Protection Demo (live-demo.html)
+
+  Proof-of-concept mobile screen. Standalone page — does NOT touch the
+  index.html UI, callState, history, or modals. Reuses ONLY the pure
+  analyzeTranscript(rawText) function (and RISK_LEVEL / SCORE /
+  LIVE_ANALYSIS_INTERVAL_MS constants) from script.js, loaded unmodified.
+
+  Flow:
+    1. User presses "Start Protection".
+    2. Browser asks for microphone permission (Web Speech API), OR — if
+       unavailable / silent — a simulated transcript plays in fragments.
+    3. The transcript (real or simulated) is analyzed every
+       LIVE_ANALYSIS_INTERVAL_MS by the existing engine.
+    4. Risk level, score, categories, and matched phrases update live.
+    5. HIGH RISK shows a full-screen alert with a fixed safety message.
+
+  Privacy: no audio or transcript is stored. Everything lives in memory and
+  is cleared on "Stop Protection" or page reload.
+  ===============================================================================
+-->
+
+<body class="live-demo-body">
+
+  <main class="live-demo-main">
+
+    <header class="live-demo-header">
+      <p class="live-demo-brand"><span aria-hidden="true">🛡️</span> Family Guardian AI</p>
+      <h1 class="live-demo-title">Live Protection Demo</h1>
+    </header>
+
+    <p class="live-demo-privacy-note">
+      Demo mode: audio is analyzed only while this screen is open.
+    </p>
+
+    <section class="live-demo-controls">
+      <button type="button" id="start-protection-btn" class="live-demo-btn live-demo-btn-start">
+        Start Protection
+      </button>
+      <button type="button" id="stop-protection-btn" class="live-demo-btn live-demo-btn-stop hidden">
+        Stop Protection
+      </button>
+    </section>
+
+    <p id="live-demo-status" class="live-demo-status" role="status" aria-live="polite">
+      Press &quot;Start Protection&quot; to begin.
+    </p>
+
+    <p id="live-demo-mode-note" class="live-demo-mode-note hidden" role="status" aria-live="polite"></p>
+
+    <section class="live-demo-transcript-section">
+      <h2 class="live-demo-section-heading">Live Transcript</h2>
+      <div id="live-demo-transcript" class="live-demo-transcript" aria-live="polite">
+        <p class="live-demo-transcript-placeholder">The words from the call will appear here…</p>
+      </div>
+    </section>
+
+    <section class="live-demo-risk-section" aria-live="polite">
+      <h2 class="live-demo-section-heading">Risk Check</h2>
+
+      <div class="live-demo-risk-row">
+        <span class="live-demo-risk-label">Risk Level</span>
+        <span id="live-demo-risk-level" class="risk-level-badge live-demo-risk-badge risk-level-safe">Safe</span>
+      </div>
+
+      <div class="live-demo-risk-row">
+        <span class="live-demo-risk-label">Risk Score</span>
+        <span id="live-demo-risk-score" class="live-demo-risk-score">0 / 100</span>
+      </div>
+
+      <div class="live-demo-risk-block">
+        <p class="live-demo-risk-label">Scam Categories Detected</p>
+        <ul id="live-demo-categories" class="live-demo-list">
+          <li class="live-demo-list-empty">None yet</li>
+        </ul>
+      </div>
+
+      <div class="live-demo-risk-block">
+        <p class="live-demo-risk-label">Warning Phrases Found</p>
+        <ul id="live-demo-phrases" class="live-demo-list">
+          <li class="live-demo-list-empty">None yet</li>
+        </ul>
+      </div>
+    </section>
+
+    <details class="live-demo-install">
+      <summary>How to install this demo on your phone</summary>
+      <div class="live-demo-install-body">
+
+        <h3>iPhone (Safari)</h3>
+        <ol>
+          <li>Open this page in Safari.</li>
+          <li>Tap the Share button (square with an arrow pointing up).</li>
+          <li>Scroll down and tap "Add to Home Screen".</li>
+          <li>Tap "Add". The demo now opens like an app from your Home Screen.</li>
+        </ol>
+
+        <h3>Android (Chrome)</h3>
+        <ol>
+          <li>Open this page in Chrome.</li>
+          <li>Tap the ⋮ menu in the top right.</li>
+          <li>Tap "Add to Home screen" (or "Install app").</li>
+          <li>Confirm. The demo now opens like an app.</li>
+        </ol>
+
+        <p class="live-demo-install-note">
+          Note: on some phones — especially iPhone — the browser's built-in
+          speech recognition may not be available. If so, this demo
+          automatically switches to a simulated transcript so you can still
+          see how the risk analysis and alerts work.
+        </p>
+      </div>
+    </details>
+
+  </main>
+
+  <!-- HIGH RISK full-screen alert -->
+  <div id="live-demo-alert" class="live-demo-alert hidden"
+       role="alertdialog" aria-modal="true" aria-labelledby="live-demo-alert-title">
+    <div class="live-demo-alert-inner">
+      <div class="stop-alert-icon" aria-hidden="true"><span class="stop-alert-icon-bang">!</span></div>
+      <h2 id="live-demo-alert-title" class="live-demo-alert-title">
+        STOP. Do not send money, gift cards, verification codes, or banking information. Hang up and verify using an official number.
+      </h2>
+      <button type="button" id="live-demo-alert-dismiss-btn" class="live-demo-btn live-demo-btn-dismiss">
+        I Understand
+      </button>
+    </div>
+  </div>
+
+  <!-- Screen reader live region (used by announceAssertive in script.js) -->
+  <div class="sr-only" aria-live="assertive" aria-atomic="true" id="sr-assertive"></div>
+
+  <script src="script.js?v=v2-001"></script>
+  <script src="live-demo.js?v=v1"></script>
+
+</body>
+</html>

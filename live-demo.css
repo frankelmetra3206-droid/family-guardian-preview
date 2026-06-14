@@ -1,0 +1,308 @@
+/* =============================================================================
+   Family Guardian AI — Live Protection Demo
+   live-demo.css
+
+   Mobile-first, large-text, minimal-UI styles for the standalone PWA demo
+   screen. Loaded alongside style.css, which supplies design tokens
+   (colors, spacing, type scale) and the .risk-level-* badge classes reused
+   here for visual consistency with the main app.
+   ============================================================================= */
+
+.live-demo-body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  -webkit-text-size-adjust: 100%;
+}
+
+.live-demo-main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+
+.live-demo-header {
+  text-align: center;
+}
+
+.live-demo-brand {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--brand-primary);
+  margin: 0 0 var(--space-2);
+}
+
+.live-demo-title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-extrabold);
+  margin: 0;
+  color: var(--color-text);
+  line-height: var(--line-height-tight);
+}
+
+/* ── Privacy note ────────────────────────────────────────────────────────── */
+
+.live-demo-privacy-note {
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* ── Start / Stop controls ──────────────────────────────────────────────── */
+
+.live-demo-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.live-demo-btn {
+  display: block;
+  width: 100%;
+  padding: var(--space-8) var(--space-4);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+  font-family: var(--font-family);
+  border-radius: var(--radius-xl);
+  border: none;
+  cursor: pointer;
+  text-align: center;
+  line-height: var(--line-height-tight);
+  min-height: 96px;
+  box-shadow: var(--shadow-md);
+}
+
+.live-demo-btn-start {
+  background: var(--brand-primary);
+  color: var(--color-text-on-brand);
+}
+.live-demo-btn-start:active {
+  background: var(--brand-primary-dark);
+}
+
+.live-demo-btn-stop {
+  background: var(--level-high-risk);
+  color: #fff;
+}
+.live-demo-btn-stop:active {
+  background: #B91C1C;
+}
+
+.live-demo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Status / mode messages ─────────────────────────────────────────────── */
+
+.live-demo-status {
+  text-align: center;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.live-demo-mode-note {
+  text-align: center;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--level-caution);
+  background: var(--level-caution-bg);
+  border: 2px solid var(--level-caution-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+/* ── Section headings ───────────────────────────────────────────────────── */
+
+.live-demo-section-heading {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 var(--space-3);
+}
+
+/* ── Live transcript ─────────────────────────────────────────────────────── */
+
+.live-demo-transcript {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  min-height: 120px;
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
+}
+
+.live-demo-transcript-placeholder {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+/* ── Risk panel ──────────────────────────────────────────────────────────── */
+
+.live-demo-risk-section {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.live-demo-risk-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.live-demo-risk-label {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.live-demo-risk-badge {
+  font-size: var(--font-size-base);
+}
+
+.live-demo-risk-score {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.live-demo-risk-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.live-demo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.live-demo-list li {
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+
+.live-demo-list-empty {
+  color: var(--color-text-muted) !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-style: italic;
+}
+
+/* ── Install instructions ───────────────────────────────────────────────── */
+
+.live-demo-install {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  font-size: var(--font-size-base);
+}
+
+.live-demo-install summary {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.live-demo-install-body {
+  margin-top: var(--space-3);
+  line-height: var(--line-height-relaxed);
+}
+
+.live-demo-install-body h3 {
+  font-size: var(--font-size-md);
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.live-demo-install-body ol {
+  padding-left: var(--space-6);
+  margin: var(--space-1) 0;
+}
+
+.live-demo-install-note {
+  margin-top: var(--space-3);
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
+
+/* ── HIGH RISK full-screen alert ────────────────────────────────────────── */
+
+.live-demo-alert {
+  position: fixed;
+  inset: 0;
+  background: var(--level-high-risk);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-6);
+}
+
+.live-demo-alert.hidden {
+  display: none;
+}
+
+.live-demo-alert-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  text-align: center;
+  max-width: 480px;
+}
+
+.live-demo-alert-title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+  color: #fff;
+  line-height: var(--line-height-snug);
+  margin: 0;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+
+.live-demo-btn-dismiss {
+  background: #fff;
+  color: var(--level-high-risk);
+  width: auto;
+  min-height: auto;
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--font-size-xl);
+  box-shadow: none;
+}
+
+/* ── Larger screens ──────────────────────────────────────────────────────── */
+
+@media (min-width: 640px) {
+  .live-demo-title  { font-size: var(--font-size-4xl); }
+  .live-demo-btn    { font-size: var(--font-size-3xl); }
+}

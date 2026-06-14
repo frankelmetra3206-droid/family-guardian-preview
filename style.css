@@ -1,0 +1,3111 @@
+/* =============================================================================
+   Family Guardian AI — V2
+   style.css
+
+   Table of Contents:
+     01. Design Tokens (CSS Custom Properties)
+     02. Reset & Base
+     03. Typography
+     04. Layout Shell
+     05. Header
+     06. Section Scaffolding
+     07. Buttons
+     08. Form Elements
+     09. Protection Mode Selector
+     10. Caller Screening
+     11. Consent Block
+     12. Live Call Controls
+     13. Transcript Section
+     14. Results — Primary (senior-facing)
+     15. Results — Detail panels (dev mode)
+     16. Analysis Hero (score ring, confidence, level badge)
+     17. Risk Level Colors (all five levels)
+     18. Analysis History
+     19. Trusted Contacts Manager
+     20. Guardian Contacts
+     21. Settings
+     22. Developer Tools Section
+     23. Modals — Base
+     24. Modal — Fullscreen Stop Alert
+     25. Modal — Suspicious Warning
+     26. Modal — Call Ended
+     27. Modal — Alert Report
+     28. Modal — Trusted Contact
+     29. Modal — Contacts Sync
+     30. Trust Status Badges
+     31. Debug Panel
+     32. Accessibility Utilities
+     33. Dev Mode Visibility (fga-internal-only)
+     34. Animations & Transitions
+     35. Responsive — Tablet (≥ 640px)
+     36. Responsive — Desktop (≥ 1024px)
+     37. Print
+   ============================================================================= */
+
+
+/* =============================================================================
+   01. DESIGN TOKENS
+   Single source of truth for every color, size, and spacing value.
+   Change a token here — the whole UI updates.
+   ============================================================================= */
+
+:root {
+
+  /* Brand */
+  --brand-primary:        #1A3A6B;   /* Navy — buttons, active mode, header */
+  --brand-primary-dark:   #122952;
+  --brand-primary-light:  #2A5298;
+  --brand-accent:         #2563EB;   /* Bright blue — links, focus rings */
+
+  /* Risk level palette */
+  --level-safe:           #16A34A;   /* Green */
+  --level-safe-bg:        #F0FDF4;
+  --level-safe-border:    #BBF7D0;
+
+  --level-educational:    #0284C7;   /* Blue */
+  --level-educational-bg: #F0F9FF;
+  --level-educational-border: #BAE6FD;
+
+  --level-caution:        #D97706;   /* Amber */
+  --level-caution-bg:     #FFFBEB;
+  --level-caution-border: #FDE68A;
+
+  --level-suspicious:     #EA580C;   /* Orange */
+  --level-suspicious-bg:  #FFF7ED;
+  --level-suspicious-border: #FDBA74;
+
+  --level-high-risk:      #DC2626;   /* Red */
+  --level-high-risk-bg:   #FEF2F2;
+  --level-high-risk-border: #FECACA;
+
+  /* Mode palette */
+  --mode-normal:          #16A34A;
+  --mode-normal-bg:       #F0FDF4;
+  --mode-senior:          #D97706;
+  --mode-senior-bg:       #FFFBEB;
+  --mode-guardian:        #DC2626;
+  --mode-guardian-bg:     #FEF2F2;
+
+  /* Trust badge palette */
+  --badge-trusted:        #14532D;
+  --badge-trusted-bg:     #DCFCE7;
+  --badge-trusted-border: #86EFAC;
+
+  --badge-established:    #1E40AF;
+  --badge-established-bg: #DBEAFE;
+  --badge-established-border: #93C5FD;
+
+  --badge-new:            #374151;
+  --badge-new-bg:         #F3F4F6;
+  --badge-new-border:     #D1D5DB;
+
+  --badge-observation:    #7C2D12;
+  --badge-observation-bg: #FEF3C7;
+  --badge-observation-border: #FCD34D;
+
+  --badge-verified:       #581C87;
+  --badge-verified-bg:    #F3E8FF;
+  --badge-verified-border: #C4B5FD;
+
+  /* Neutrals */
+  --color-bg:             #F8F7F4;   /* Warm off-white — easier on aging eyes */
+  --color-surface:        #FFFFFF;
+  --color-surface-2:      #F1F5F9;
+  --color-surface-3:      #E2E8F0;
+  --color-border:         #CBD5E1;
+  --color-border-light:   #E2E8F0;
+
+  /* Text */
+  --color-text:           #1E293B;   /* Near-black — maximum readability */
+  --color-text-secondary: #475569;
+  --color-text-muted:     #64748B;
+  --color-text-on-dark:   #FFFFFF;
+  --color-text-on-brand:  #FFFFFF;
+
+  /* Typography — intentionally generous for seniors */
+  --font-family:          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-size-xs:         0.8125rem;   /* 13px */
+  --font-size-sm:         0.9375rem;   /* 15px */
+  --font-size-base:       1.0625rem;   /* 17px — one step above browser default */
+  --font-size-md:         1.125rem;    /* 18px */
+  --font-size-lg:         1.25rem;     /* 20px */
+  --font-size-xl:         1.5rem;      /* 24px */
+  --font-size-2xl:        1.875rem;    /* 30px */
+  --font-size-3xl:        2.25rem;     /* 36px */
+  --font-size-4xl:        3rem;        /* 48px */
+
+  --font-weight-normal:   400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+  --font-weight-extrabold:800;
+
+  --line-height-tight:    1.25;
+  --line-height-snug:     1.4;
+  --line-height-normal:   1.6;
+  --line-height-relaxed:  1.75;
+
+  /* Spacing — 4px base grid */
+  --space-1:   0.25rem;   /* 4px */
+  --space-2:   0.5rem;    /* 8px */
+  --space-3:   0.75rem;   /* 12px */
+  --space-4:   1rem;      /* 16px */
+  --space-5:   1.25rem;   /* 20px */
+  --space-6:   1.5rem;    /* 24px */
+  --space-8:   2rem;      /* 32px */
+  --space-10:  2.5rem;    /* 40px */
+  --space-12:  3rem;      /* 48px */
+  --space-16:  4rem;      /* 64px */
+
+  /* Touch targets — 48px minimum (WCAG 2.5.5 AAA) */
+  --touch-target:         3rem;        /* 48px */
+  --touch-target-lg:      3.5rem;      /* 56px */
+
+  /* Border radius */
+  --radius-sm:    0.375rem;   /* 6px */
+  --radius-md:    0.625rem;   /* 10px */
+  --radius-lg:    1rem;       /* 16px */
+  --radius-xl:    1.5rem;     /* 24px */
+  --radius-full:  9999px;
+
+  /* Shadows */
+  --shadow-sm:  0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px -1px rgba(0,0,0,0.06);
+  --shadow-md:  0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.06);
+  --shadow-lg:  0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.06);
+  --shadow-xl:  0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.06);
+  --shadow-modal: 0 25px 50px -12px rgba(0,0,0,0.35);
+
+  /* Transitions */
+  --transition-fast:   120ms ease;
+  --transition-base:   200ms ease;
+  --transition-slow:   350ms ease;
+
+  /* Focus ring */
+  --focus-ring: 0 0 0 3px var(--brand-accent);
+  --focus-ring-offset: 0 0 0 2px var(--color-surface), 0 0 0 5px var(--brand-accent);
+
+  /* Layout */
+  --max-width:       680px;
+  --content-padding: var(--space-4);
+}
+
+
+/* =============================================================================
+   02. RESET & BASE
+   ============================================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 100%;          /* Respects user browser font size preference */
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: var(--brand-accent);
+  text-decoration: underline;
+}
+
+a:hover {
+  color: var(--brand-primary-dark);
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Remove tap highlight on mobile */
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+details > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+
+/* =============================================================================
+   03. TYPOGRAPHY
+   ============================================================================= */
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+h1 { font-size: var(--font-size-xl); }
+h2 { font-size: var(--font-size-lg); }
+h3 { font-size: var(--font-size-md); }
+h4 { font-size: var(--font-size-base); }
+
+p {
+  line-height: var(--line-height-relaxed);
+}
+
+.section-heading {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--brand-primary);
+  margin-bottom: var(--space-4);
+  display: block;
+}
+
+.section-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+  margin-top: calc(-1 * var(--space-2));
+  margin-bottom: var(--space-5);
+}
+
+.optional-tag {
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.section-header-row .section-heading {
+  margin-bottom: 0;
+}
+
+
+/* =============================================================================
+   04. LAYOUT SHELL
+   ============================================================================= */
+
+.fga-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--content-padding) var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Card wrapper — used by most major sections */
+section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+
+/* =============================================================================
+   05. HEADER
+   ============================================================================= */
+
+.app-header {
+  background: var(--brand-primary);
+  color: var(--color-text-on-dark);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow-md);
+}
+
+.app-header-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--content-padding);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--touch-target-lg);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.app-brand-shield {
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.app-brand-name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-dark);
+  line-height: var(--line-height-tight);
+}
+
+.protected-user-display {
+  font-size: var(--font-size-sm);
+  color: rgba(255,255,255,0.82);
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 50%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Link to the standalone Live Protection Demo (live-demo.html) */
+.live-demo-link-bar {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-3) var(--content-padding) 0;
+  text-align: center;
+}
+
+
+/* =============================================================================
+   06. SECTION SCAFFOLDING
+   ============================================================================= */
+
+/* Divider between cards */
+.section-divider {
+  height: 1px;
+  background: var(--color-border-light);
+  margin: var(--space-5) 0;
+}
+
+
+/* =============================================================================
+   07. BUTTONS
+   ============================================================================= */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  min-height: var(--touch-target);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  text-align: center;
+  text-decoration: none;
+  border: 2px solid transparent;
+  transition: background-color var(--transition-base),
+              border-color var(--transition-base),
+              color var(--transition-base),
+              box-shadow var(--transition-base),
+              transform var(--transition-fast);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-offset);
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Primary — navy fill */
+.btn-primary {
+  background: var(--brand-primary);
+  color: var(--color-text-on-brand);
+  border-color: var(--brand-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-primary-dark);
+  border-color: var(--brand-primary-dark);
+}
+
+/* Secondary — outlined */
+.btn-secondary {
+  background: transparent;
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--brand-primary);
+  color: var(--color-text-on-brand);
+}
+
+/* Ghost — text-only, subtle */
+.btn-ghost {
+  background: transparent;
+  color: var(--brand-primary);
+  border-color: var(--color-border);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  border-color: var(--color-border);
+}
+
+/* Full-width buttons */
+.btn-block {
+  width: 100%;
+}
+
+/* Screen caller */
+.btn-screen-caller {
+  background: var(--brand-primary);
+  color: var(--color-text-on-brand);
+  border-color: var(--brand-primary);
+  width: 100%;
+  font-size: var(--font-size-md);
+  min-height: var(--touch-target-lg);
+  border-radius: var(--radius-md);
+}
+
+.btn-screen-caller:hover:not(:disabled) {
+  background: var(--brand-primary-dark);
+}
+
+/* Answer normally */
+.btn-answer-normal {
+  background: var(--level-safe);
+  color: #fff;
+  border-color: var(--level-safe);
+  flex: 1;
+}
+
+.btn-answer-normal:hover:not(:disabled) {
+  background: #15803D;
+}
+
+/* Answer with Guardian */
+.btn-answer-guardian {
+  background: var(--brand-primary);
+  color: #fff;
+  border-color: var(--brand-primary);
+  flex: 1;
+}
+
+.btn-answer-guardian:hover:not(:disabled) {
+  background: var(--brand-primary-dark);
+}
+
+/* Hang up */
+.btn-hang-up {
+  background: var(--level-high-risk);
+  color: #fff;
+  border-color: var(--level-high-risk);
+  width: 100%;
+  font-size: var(--font-size-md);
+  min-height: var(--touch-target-lg);
+}
+
+.btn-hang-up:hover:not(:disabled) {
+  background: #B91C1C;
+}
+
+/* Analyze */
+.btn-analyze {
+  font-size: var(--font-size-md);
+  min-height: var(--touch-target-lg);
+  padding: var(--space-3) var(--space-8);
+}
+
+/* Listen */
+.btn-listen-start {
+  background: var(--level-safe);
+  color: #fff;
+  border-color: var(--level-safe);
+}
+
+.btn-listen-start:hover:not(:disabled) {
+  background: #15803D;
+}
+
+.btn-listen-stop {
+  background: var(--level-high-risk);
+  color: #fff;
+  border-color: var(--level-high-risk);
+}
+
+.btn-listen-stop:hover:not(:disabled) {
+  background: #B91C1C;
+}
+
+/* View report */
+.btn-view-report {
+  background: transparent;
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  font-size: var(--font-size-sm);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* Sync contacts */
+.btn-sync-contacts {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-5);
+}
+
+/* Modal close */
+.btn-modal-close {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-color: transparent;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  font-size: var(--font-size-lg);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.btn-modal-close:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/* Stop Alert buttons */
+.btn-stop-alert-hangup {
+  background: #fff;
+  color: #991B1B;
+  border-color: #fff;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+  min-height: var(--touch-target-lg);
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.btn-stop-alert-hangup:hover:not(:disabled) {
+  background: #FEF2F2;
+}
+
+.btn-stop-alert-continue {
+  background: transparent;
+  color: #fff;
+  border-color: #fff;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+  min-height: var(--touch-target-lg);
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.btn-stop-alert-continue:hover:not(:disabled) {
+  background: rgba(255,255,255,0.1);
+}
+
+/* Trusted contact action buttons */
+.btn-call-trusted {
+  background: var(--brand-primary);
+  color: #fff;
+  border-color: var(--brand-primary);
+}
+
+.btn-send-warning {
+  background: var(--level-suspicious);
+  color: #fff;
+  border-color: var(--level-suspicious);
+}
+
+.btn-share-report {
+  background: transparent;
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  font-size: var(--font-size-sm);
+}
+
+/* Dev link button */
+.btn-dev-link {
+  font-size: var(--font-size-sm);
+}
+
+/* Guardian approve button */
+.btn-guardian-approve {
+  background: var(--badge-verified-bg);
+  color: var(--badge-verified);
+  border-color: var(--badge-verified-border);
+  font-size: var(--font-size-sm);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+}
+
+.btn-guardian-approve:hover:not(:disabled) {
+  background: #EDE9FE;
+}
+
+/* Accept mic */
+.btn-accept-mic {
+  background: var(--brand-primary);
+  color: #fff;
+  border-color: var(--brand-primary);
+  font-size: var(--font-size-sm);
+  margin-top: var(--space-3);
+}
+
+/* Suspicious warning buttons */
+.btn-suspicious-hangup {
+  background: var(--level-high-risk);
+  color: #fff;
+  border-color: var(--level-high-risk);
+  flex: 1;
+}
+
+.btn-suspicious-hangup:hover:not(:disabled) {
+  background: #B91C1C;
+}
+
+
+/* =============================================================================
+   08. FORM ELEMENTS
+   ============================================================================= */
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.form-field-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  display: block;
+}
+
+.form-field-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-snug);
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.form-input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  min-height: var(--touch-target);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.form-input:hover {
+  border-color: var(--brand-primary-light);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--brand-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.form-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.form-select {
+  width: 100%;
+  padding: var(--space-3) var(--space-10) var(--space-3) var(--space-4);
+  min-height: var(--touch-target);
+  background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23475569' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right var(--space-4) center;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: var(--brand-accent);
+  box-shadow: var(--focus-ring);
+}
+
+/* Toggle switch */
+.form-field-toggle {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.form-toggle-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.form-toggle-control {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+}
+
+.form-toggle-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.form-toggle-visual {
+  display: block;
+  width: 3rem;            /* 48px */
+  height: 1.75rem;        /* 28px */
+  background: var(--color-surface-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-full);
+  position: relative;
+  transition: background-color var(--transition-base), border-color var(--transition-base);
+  cursor: pointer;
+}
+
+.form-toggle-visual::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.25rem;         /* 20px */
+  height: 1.25rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-base), background-color var(--transition-base);
+}
+
+.form-toggle-input:checked + .form-toggle-visual {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.form-toggle-input:checked + .form-toggle-visual::after {
+  transform: translateX(1.25rem);
+}
+
+.form-toggle-input:focus-visible + .form-toggle-visual {
+  box-shadow: var(--focus-ring-offset);
+}
+
+/* Hidden dev-mode activation target — triple-tap to enable dev tools.
+   Visually invisible; not announced to screen readers (aria-hidden). */
+.dev-mode-tap-target {
+  display: block;
+  width: 100%;
+  height: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: default;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Form feedback */
+.form-feedback {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  background: var(--level-high-risk-bg);
+  color: var(--level-high-risk);
+  border: 1px solid var(--level-high-risk-border);
+}
+
+/* Field hint below inputs */
+.field-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+
+/* =============================================================================
+   09. PROTECTION MODE SELECTOR
+   ============================================================================= */
+
+.protection-mode-section {}
+
+.mode-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.mode-btn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  align-items: start;
+  width: 100%;
+  min-height: var(--touch-target-lg);
+  padding: var(--space-4);
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: border-color var(--transition-base),
+              background-color var(--transition-base),
+              box-shadow var(--transition-base);
+}
+
+.mode-btn:hover:not(:disabled) {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.mode-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-offset);
+}
+
+.mode-btn-icon {
+  grid-row: 1 / 3;
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  padding-top: 2px;
+}
+
+.mode-btn-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  line-height: var(--line-height-tight);
+}
+
+.mode-btn-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-snug);
+  margin-top: var(--space-1);
+}
+
+/* Active state — each mode has its own color */
+.mode-btn-normal[aria-pressed="true"] {
+  background: var(--mode-normal-bg);
+  border-color: var(--mode-normal);
+  box-shadow: 0 0 0 1px var(--mode-normal);
+}
+
+.mode-btn-normal[aria-pressed="true"] .mode-btn-title {
+  color: var(--mode-normal);
+}
+
+.mode-btn-senior[aria-pressed="true"] {
+  background: var(--mode-senior-bg);
+  border-color: var(--mode-senior);
+  box-shadow: 0 0 0 1px var(--mode-senior);
+}
+
+.mode-btn-senior[aria-pressed="true"] .mode-btn-title {
+  color: var(--mode-senior);
+}
+
+.mode-btn-guardian[aria-pressed="true"] {
+  background: var(--mode-guardian-bg);
+  border-color: var(--mode-guardian);
+  box-shadow: 0 0 0 1px var(--mode-guardian);
+}
+
+.mode-btn-guardian[aria-pressed="true"] .mode-btn-title {
+  color: var(--mode-guardian);
+}
+
+/* Mode summary text */
+.mode-summary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  line-height: var(--line-height-snug);
+  min-height: 2.5rem;
+}
+
+.mode-requirement-notice {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--level-suspicious);
+  background: var(--level-suspicious-bg);
+  border: 1px solid var(--level-suspicious-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-3);
+}
+
+
+/* =============================================================================
+   10. CALLER SCREENING
+   ============================================================================= */
+
+.caller-screening-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.caller-identity-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.caller-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.caller-field-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.caller-phone-input,
+.caller-name-input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  min-height: var(--touch-target);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-lg);  /* Larger — senior-friendly phone input */
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+  letter-spacing: 0.02em;
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+  -webkit-appearance: none;
+}
+
+.caller-phone-input:focus,
+.caller-name-input:focus {
+  outline: none;
+  border-color: var(--brand-accent);
+  box-shadow: var(--focus-ring);
+}
+
+/* Caller trust display */
+.caller-trust-display {
+  padding: var(--space-4);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Answer buttons */
+.answer-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.answer-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Trusted monitoring status */
+.trusted-monitoring-status {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--brand-primary-light);
+}
+
+/* "Continue the Call" confirmation -- visible counterpart to the aria-live
+   announcement made when the Stop Alert modal is dismissed via "Continue
+   the Call" (see #continue-call-status / attachEventHandlers in script.js) */
+.continue-call-status {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--level-high-risk);
+  animation: fade-in var(--transition-base);
+}
+
+
+/* =============================================================================
+   11. CONSENT BLOCK
+   ============================================================================= */
+
+.consent-block {
+  background: var(--level-educational-bg);
+  border: 1px solid var(--level-educational-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.consent-intro {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--level-educational);
+  margin-bottom: var(--space-2);
+}
+
+.consent-message {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+  font-style: italic;
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--level-educational-border);
+}
+
+
+/* =============================================================================
+   12. LIVE CALL CONTROLS
+   ============================================================================= */
+
+.live-call-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.live-call-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.live-listening-buttons {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.live-listening-buttons .btn {
+  flex: 1;
+}
+
+/* Microphone disclosure */
+.speech-disclosure {
+  padding: var(--space-4);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.speech-disclosure-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+/* Listening status */
+.listening-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--level-safe);
+}
+
+.listening-indicator {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--level-safe);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+/* Live emergency banner */
+.live-emergency-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--level-high-risk);
+  border-radius: var(--radius-md);
+  animation: slide-in-top var(--transition-base);
+}
+
+.live-emergency-icon {
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.live-emergency-text {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: #fff;
+  line-height: var(--line-height-snug);
+}
+
+
+/* =============================================================================
+   13. TRANSCRIPT SECTION
+   ============================================================================= */
+
+.transcript-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.transcript-input {
+  width: 100%;
+  min-height: 9rem;
+  padding: var(--space-4);
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text);
+  resize: vertical;
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.transcript-input:focus {
+  outline: none;
+  background: var(--color-surface);
+  border-color: var(--brand-accent);
+  box-shadow: var(--focus-ring);
+}
+
+.transcript-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.transcript-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+
+/* =============================================================================
+   14. RESULTS — PRIMARY (senior-facing)
+   ============================================================================= */
+
+.results-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: 0;                /* Override — results use no outer card padding */
+  background: transparent;  /* No card background — sub-cards have their own */
+  border: none;
+  box-shadow: none;
+}
+
+/* Scam Alert Card — the most important element in the whole app */
+.scam-alert-card {
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 2px solid transparent;
+  text-align: center;
+  animation: slide-in-top var(--transition-slow);
+}
+
+.scam-alert-emoji {
+  font-size: var(--font-size-4xl);
+  line-height: 1;
+  margin-bottom: var(--space-3);
+}
+
+.scam-alert-title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--space-3);
+}
+
+.scam-alert-message {
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-relaxed);
+}
+
+/* Alert card risk-level color overrides (applied by JS via class) */
+.scam-alert-card.level-caution {
+  background: var(--level-caution-bg);
+  border-color: var(--level-caution-border);
+  color: #78350F;
+}
+.scam-alert-card.level-caution .scam-alert-title { color: var(--level-caution); }
+
+.scam-alert-card.level-suspicious {
+  background: var(--level-suspicious-bg);
+  border-color: var(--level-suspicious-border);
+  color: #7C2D12;
+}
+.scam-alert-card.level-suspicious .scam-alert-title { color: var(--level-suspicious); }
+
+.scam-alert-card.level-high-risk {
+  background: var(--level-high-risk-bg);
+  border-color: var(--level-high-risk-border);
+  color: #7F1D1D;
+}
+.scam-alert-card.level-high-risk .scam-alert-title { color: var(--level-high-risk); }
+
+/* Action recommendation */
+.action-recommendation {
+  background: var(--brand-primary);
+  color: #fff;
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+.action-recommendation-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.75);
+  margin-bottom: var(--space-2);
+}
+
+.action-recommendation-text {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
+  color: #fff;
+}
+
+/* Trusted caller alert */
+.trusted-caller-alert {
+  padding: var(--space-4);
+  background: var(--level-caution-bg);
+  border: 1px solid var(--level-caution-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  color: #78350F;
+}
+
+.trusted-caller-alert strong {
+  font-weight: var(--font-weight-bold);
+  margin-right: var(--space-1);
+}
+
+
+/* Safe Result Card — positive reassurance when no scam detected */
+.safe-result-card {
+  background: var(--level-safe-bg);
+  border: 2px solid var(--level-safe-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  animation: slide-in-top var(--transition-slow);
+}
+
+.safe-result-icon {
+  font-size: var(--font-size-4xl);
+  line-height: 1;
+  margin-bottom: var(--space-3);
+}
+
+.safe-result-message {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--level-safe);
+  line-height: var(--line-height-snug);
+}
+
+.safe-result-card.level-educational {
+  background: var(--level-educational-bg);
+  border-color: var(--level-educational-border);
+}
+
+.safe-result-card.level-educational .safe-result-message {
+  color: var(--level-educational);
+}
+
+/* Safety Pause Card — core behavior-change intervention */
+.safety-pause-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-left: 4px solid var(--brand-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: slide-in-top var(--transition-slow);
+}
+
+.safety-pause-card.level-caution    { border-left-color: var(--level-caution); }
+.safety-pause-card.level-suspicious { border-left-color: var(--level-suspicious); }
+.safety-pause-card.level-high-risk  { border-left-color: var(--level-high-risk); }
+
+.safety-pause-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.safety-pause-heading {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  line-height: var(--line-height-tight);
+}
+
+.safety-pause-message {
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+.btn-safety-pause-contact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  background: var(--brand-primary);
+  color: #fff;
+  border: 2px solid var(--brand-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  min-height: var(--touch-target);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+  line-height: var(--line-height-snug);
+}
+
+.btn-safety-pause-contact:hover {
+  background: var(--brand-primary-dark);
+  border-color: var(--brand-primary-dark);
+  color: #fff;
+}
+
+.btn-safety-pause-contact:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-offset);
+}
+
+/* High-Risk Explainer — plain-language detail card shown to ALL users
+   (not just Developer Mode) when a result is HIGH RISK. Reuses the same
+   underlying data as the Developer Mode panels below; presentation only. */
+.high-risk-explainer {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-left: 4px solid var(--level-high-risk);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: slide-in-top var(--transition-slow);
+}
+
+.high-risk-explainer-heading {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  line-height: var(--line-height-tight);
+}
+
+.high-risk-block-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.high-risk-score-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.high-risk-score-row .high-risk-block-label {
+  margin-bottom: 0;
+}
+
+.high-risk-score-value {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--level-high-risk);
+}
+
+.high-risk-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.high-risk-category-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.high-risk-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--level-high-risk-bg);
+  color: var(--level-high-risk);
+  border: 1px solid var(--level-high-risk-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-snug);
+}
+
+.high-risk-why-list li strong,
+.high-risk-actions-list li strong {
+  font-weight: var(--font-weight-bold);
+}
+
+.high-risk-intent-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+/* =============================================================================
+   15. RESULTS — DETAIL PANELS (Dev Mode)
+   ============================================================================= */
+
+.results-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.results-detail-header {
+  text-align: center;
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+}
+
+.results-detail-badge {
+  display: inline-block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--brand-primary);
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.results-detail-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text);
+  margin-bottom: var(--space-2);
+}
+
+.results-detail-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Analysis cards — shared card style */
+.analysis-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.analysis-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-2);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.analysis-card-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--brand-primary);
+  color: #fff;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-extrabold);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.analysis-card-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.analysis-card-body {
+  padding: var(--space-5);
+}
+
+/* AI summary text */
+.ai-summary-text {
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text);
+}
+
+/* Explainable summary */
+.explainable-summary {
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+/* Detailed explanation */
+.detailed-explanation-text {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-text);
+  margin-bottom: var(--space-4);
+}
+
+.human-explanations {
+  border-top: 1px solid var(--color-border-light);
+  padding-top: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.human-explanations-heading {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-3);
+}
+
+.human-explanations-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+/* Relationship context */
+.relationship-context-summary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-3);
+}
+
+.relationship-context-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.relationship-context-list li {
+  font-size: var(--font-size-sm);
+  padding-left: var(--space-4);
+  position: relative;
+  color: var(--color-text);
+}
+
+.relationship-context-list li::before {
+  content: "•";
+  position: absolute;
+  left: var(--space-1);
+  color: var(--level-suspicious);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Side-by-side factor / points rows */
+.analysis-factors-row,
+.analysis-points-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Lists inside analysis cards */
+.risk-factors-list li,
+.protective-factors-list li,
+.manipulation-tactics-list li,
+.recommended-actions-list li,
+.scam-categories-list li,
+.matched-phrases-list li,
+.high-risk-why-list li,
+.high-risk-actions-list li,
+.points-list li {
+  padding: var(--space-2) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border-light);
+  line-height: var(--line-height-snug);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.risk-factors-list li:last-child,
+.protective-factors-list li:last-child,
+.manipulation-tactics-list li:last-child,
+.recommended-actions-list li:last-child,
+.scam-categories-list li:last-child,
+.matched-phrases-list li:last-child,
+.high-risk-why-list li:last-child,
+.high-risk-actions-list li:last-child,
+.points-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* Points list — shows score changes */
+.points-added-list li {
+  color: var(--level-high-risk);
+}
+
+.points-removed-list li {
+  color: var(--level-safe);
+}
+
+/* Warning card */
+.warning-card {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.warning-card-inner {
+  padding: var(--space-5);
+  background: var(--level-caution-bg);
+  border: 1px solid var(--level-caution-border);
+  border-radius: var(--radius-md);
+}
+
+.warning-card-heading {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: #78350F;
+  margin-bottom: var(--space-2);
+}
+
+.warning-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+}
+
+.user-id-warning {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--level-caution-border);
+}
+
+.user-id-warning-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+}
+
+/* Trusted contact action panel */
+.trusted-contact-action-panel {
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+}
+
+.trusted-contact-action-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  margin-bottom: var(--space-3);
+}
+
+.trusted-contact-action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.trusted-contact-action-status {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-3);
+}
+
+/* Guardian report sharing */
+.guardian-report-sharing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.guardian-report-status {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+
+/* =============================================================================
+   16. ANALYSIS HERO — Score Ring, Confidence Bar, Level Badge
+   ============================================================================= */
+
+.analysis-hero {
+  padding: var(--space-6) var(--space-5);
+}
+
+.analysis-hero-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.analysis-block-label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  text-align: center;
+  margin-bottom: var(--space-3);
+}
+
+/* Score Ring — uses conic-gradient with a CSS custom property */
+.analysis-score-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.risk-score-ring {
+  width: 6.5rem;   /* 104px */
+  height: 6.5rem;
+  border-radius: var(--radius-full);
+  background: conic-gradient(
+    var(--score-color, var(--level-safe)) calc(var(--score-pct, 0) * 1%),
+    var(--color-surface-3) calc(var(--score-pct, 0) * 1%)
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background var(--transition-slow);
+}
+
+/* Donut hole */
+.risk-score-inner {
+  width: 4.5rem;
+  height: 4.5rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-full);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.risk-score-value {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text);
+  line-height: 1;
+}
+
+.risk-score-max {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: 1;
+}
+
+.analysis-score-caption {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+  margin-top: var(--space-2);
+}
+
+/* Confidence bar */
+.analysis-confidence-block {
+  width: 100%;
+  max-width: 18rem;
+}
+
+.confidence-display {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.confidence-bar {
+  flex: 1;
+  height: 0.625rem;   /* 10px */
+  background: var(--color-surface-3);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.confidence-fill {
+  height: 100%;
+  background: var(--brand-primary);
+  border-radius: var(--radius-full);
+  width: 0%;
+  transition: width var(--transition-slow);
+}
+
+.confidence-value {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  min-width: 2.5rem;
+  text-align: right;
+}
+
+/* Risk level badge */
+.analysis-level-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.risk-level-badge {
+  display: inline-block;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 2px solid transparent;
+  transition: background-color var(--transition-base),
+              border-color var(--transition-base),
+              color var(--transition-base);
+}
+
+.risk-level-safe        { background: var(--level-safe-bg);         color: var(--level-safe);         border-color: var(--level-safe-border); }
+.risk-level-educational { background: var(--level-educational-bg);  color: var(--level-educational);  border-color: var(--level-educational-border); }
+.risk-level-caution     { background: var(--level-caution-bg);      color: var(--level-caution);      border-color: var(--level-caution-border); }
+.risk-level-suspicious  { background: var(--level-suspicious-bg);   color: var(--level-suspicious);   border-color: var(--level-suspicious-border); }
+.risk-level-high-risk   { background: var(--level-high-risk-bg);    color: var(--level-high-risk);    border-color: var(--level-high-risk-border); }
+
+.classification-helper {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+  margin-top: var(--space-2);
+}
+
+
+/* =============================================================================
+   17. RISK LEVEL COLORS — applied across the app
+   ============================================================================= */
+
+/* Score ring color driven by JS via --score-color custom property on the ring element */
+.risk-score-ring.level-safe        { --score-color: var(--level-safe); }
+.risk-score-ring.level-educational { --score-color: var(--level-educational); }
+.risk-score-ring.level-caution     { --score-color: var(--level-caution); }
+.risk-score-ring.level-suspicious  { --score-color: var(--level-suspicious); }
+.risk-score-ring.level-high-risk   { --score-color: var(--level-high-risk); }
+
+/* Confidence fill matches risk level */
+.confidence-fill.level-safe        { background: var(--level-safe); }
+.confidence-fill.level-educational { background: var(--level-educational); }
+.confidence-fill.level-caution     { background: var(--level-caution); }
+.confidence-fill.level-suspicious  { background: var(--level-suspicious); }
+.confidence-fill.level-high-risk   { background: var(--level-high-risk); }
+
+
+/* =============================================================================
+   18. ANALYSIS HISTORY
+   ============================================================================= */
+
+.history-section {}
+
+.analysis-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-empty-state {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: var(--space-8) 0;
+}
+
+/* Each history entry — rendered by JS */
+.history-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+
+.history-entry-time {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  min-width: 4rem;
+}
+
+.history-entry-level {
+  font-weight: var(--font-weight-semibold);
+  flex-shrink: 0;
+}
+
+.history-entry-categories {
+  color: var(--color-text-secondary);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Level text colors for history entries */
+.history-level-safe        { color: var(--level-safe); }
+.history-level-educational { color: var(--level-educational); }
+.history-level-caution     { color: var(--level-caution); }
+.history-level-suspicious  { color: var(--level-suspicious); }
+.history-level-high-risk   { color: var(--level-high-risk); }
+
+
+/* =============================================================================
+   19. TRUSTED CONTACTS MANAGER
+   ============================================================================= */
+
+.contacts-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Add/Edit form */
+.trusted-contact-form {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.trusted-contact-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.trusted-contact-form-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* Contact list */
+.trusted-contacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Individual contact card — rendered by JS */
+.contact-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  transition: border-color var(--transition-base);
+}
+
+.contact-card:hover {
+  border-color: var(--color-border);
+}
+
+.contact-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.contact-card-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-card-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contact-card-phone {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-1);
+}
+
+.contact-card-relationship {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.contact-card-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* Edit / Remove inside contact card */
+.btn-contact-edit,
+.btn-contact-remove {
+  min-height: 2rem;
+  min-width: 2rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.btn-contact-edit {
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
+}
+
+.btn-contact-edit:hover {
+  background: var(--color-surface-3);
+}
+
+.btn-contact-remove {
+  background: var(--level-high-risk-bg);
+  color: var(--level-high-risk);
+  border-color: var(--level-high-risk-border);
+}
+
+.btn-contact-remove:hover {
+  background: #FEE2E2;
+}
+
+/* Observation notice inside contact card */
+.contact-observation-notice {
+  font-size: var(--font-size-xs);
+  color: var(--badge-observation);
+  background: var(--badge-observation-bg);
+  border: 1px solid var(--badge-observation-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  line-height: var(--line-height-snug);
+}
+
+/* Guardian approval notice inside contact card */
+.contact-guardian-notice {
+  font-size: var(--font-size-xs);
+  color: var(--badge-verified);
+  background: var(--badge-verified-bg);
+  border: 1px solid var(--badge-verified-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+
+/* =============================================================================
+   20. GUARDIAN CONTACTS
+   ============================================================================= */
+
+.guardian-contacts-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.guardian-contact-form {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.guardian-contact-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.guardian-contacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Guardian contact card — similar to trusted but with distinct accent */
+.guardian-contact-card {
+  background: var(--color-surface);
+  border: 1px solid var(--brand-primary-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.guardian-contact-card-identity {
+  flex: 1;
+}
+
+.guardian-contact-card-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.guardian-contact-card-phone {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Alert log */
+.guardian-alert-log {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.guardian-alert-log-heading {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin-bottom: var(--space-3);
+}
+
+.guardian-alert-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.guardian-alert-log-entry {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.guardian-alert-log-entry:last-child {
+  border-bottom: none;
+}
+
+
+/* =============================================================================
+   21. SETTINGS
+   ============================================================================= */
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+
+/* =============================================================================
+   22. DEVELOPER TOOLS SECTION
+   ============================================================================= */
+
+.dev-tools-section {
+  background: #F8F4FF;
+  border: 1px dashed #A78BFA;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dev-section-heading {
+  color: #6D28D9;
+}
+
+.dev-mode-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: #EDE9FE;
+  border: 1px solid #C4B5FD;
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: #5B21B6;
+}
+
+.dev-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.dev-engine-version {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.engine-version-display {
+  font-family: "SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  background: var(--color-surface-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light);
+}
+
+
+/* =============================================================================
+   23. MODALS — BASE
+   ============================================================================= */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;    /* Sheet-style — slides up from bottom */
+  justify-content: center;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.modal-inner {
+  position: relative;
+  z-index: 1;
+  background: var(--color-surface);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  padding: var(--space-6) var(--space-5) calc(var(--space-8) + env(safe-area-inset-bottom));
+  width: 100%;
+  max-width: var(--max-width);
+  max-height: 90dvh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-modal);
+  animation: sheet-up var(--transition-slow);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+/* For modals that center (fullscreen stop alert, call-ended) */
+.modal.modal-centered {
+  align-items: center;
+}
+
+.modal.modal-centered .modal-inner {
+  border-radius: var(--radius-xl);
+  max-height: 90dvh;
+  margin: var(--space-4);
+  width: calc(100% - var(--space-8));
+  padding-bottom: var(--space-6);
+}
+
+
+/* =============================================================================
+   24. MODAL — FULLSCREEN STOP ALERT
+   The most critical element. Covers the full screen, impossible to miss.
+   ============================================================================= */
+
+.stop-alert {
+  align-items: stretch;
+  justify-content: stretch;
+  background: var(--level-high-risk);
+}
+
+.stop-alert-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-8) var(--space-6);
+  gap: var(--space-5);
+  min-height: 100dvh;
+  width: 100%;
+}
+
+.stop-alert-icon {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stop-alert-icon-bang {
+  color: var(--level-high-risk);
+  font-size: 2.5rem;
+  font-weight: var(--font-weight-extrabold);
+  font-family: var(--font-family);
+  line-height: 1;
+}
+
+.stop-alert-title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-extrabold);
+  color: #fff;
+  letter-spacing: -0.02em;
+  line-height: var(--line-height-tight);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+
+.stop-alert-subtitle {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  color: rgba(255,255,255,0.92);
+  line-height: var(--line-height-snug);
+  max-width: 28ch;
+}
+
+.stop-alert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 20rem;
+}
+
+
+/* =============================================================================
+   25. MODAL — SUSPICIOUS WARNING
+   ============================================================================= */
+
+.suspicious-warning-inner {
+  text-align: center;
+}
+
+.suspicious-warning-icon {
+  font-size: var(--font-size-4xl);
+  line-height: 1;
+  margin-bottom: var(--space-4);
+}
+
+.suspicious-warning-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--level-suspicious);
+  margin-bottom: var(--space-3);
+}
+
+.suspicious-warning-body {
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+  margin-bottom: var(--space-6);
+}
+
+.suspicious-warning-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.suspicious-warning-actions .btn {
+  flex: 1;
+}
+
+
+/* =============================================================================
+   26. MODAL — CALL ENDED
+   ============================================================================= */
+
+.call-ended-inner {
+  text-align: center;
+}
+
+.call-ended-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin-bottom: var(--space-6);
+}
+
+.call-ended-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.call-ended-status {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-4);
+}
+
+
+/* =============================================================================
+   27. MODAL — ALERT REPORT
+   ============================================================================= */
+
+.alert-report-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.alert-report-content {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+  margin-bottom: var(--space-6);
+}
+
+.alert-report-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.alert-report-share-status {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+
+/* =============================================================================
+   28. MODAL — TRUSTED CONTACT
+   ============================================================================= */
+
+.trusted-contact-modal-inner {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.trusted-contact-modal-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.trusted-contact-modal-body {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+
+/* =============================================================================
+   29. MODAL — CONTACTS SYNC
+   ============================================================================= */
+
+.contacts-sync-modal-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.contacts-sync-modal-body {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+}
+
+
+/* =============================================================================
+   30. TRUST STATUS BADGES
+   Small pill labels on contact cards and caller trust display.
+   ============================================================================= */
+
+.trust-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.trust-badge-trusted {
+  background: var(--badge-trusted-bg);
+  color: var(--badge-trusted);
+  border-color: var(--badge-trusted-border);
+}
+
+.trust-badge-established {
+  background: var(--badge-established-bg);
+  color: var(--badge-established);
+  border-color: var(--badge-established-border);
+}
+
+.trust-badge-new {
+  background: var(--badge-new-bg);
+  color: var(--badge-new);
+  border-color: var(--badge-new-border);
+}
+
+.trust-badge-observation {
+  background: var(--badge-observation-bg);
+  color: var(--badge-observation);
+  border-color: var(--badge-observation-border);
+  animation: observation-pulse 3s ease-in-out infinite;
+}
+
+.trust-badge-verified {
+  background: var(--badge-verified-bg);
+  color: var(--badge-verified);
+  border-color: var(--badge-verified-border);
+}
+
+
+/* =============================================================================
+   31. DEBUG PANEL
+   ============================================================================= */
+
+.debug-panel {
+  border: 1px dashed #A78BFA;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.debug-panel-summary {
+  padding: var(--space-3) var(--space-4);
+  background: #EDE9FE;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: #5B21B6;
+  user-select: none;
+}
+
+.debug-panel-summary:hover {
+  background: #DDD6FE;
+}
+
+.debug-panel-content {
+  padding: var(--space-4);
+  background: #1E1B4B;
+  color: #A5B4FC;
+  font-family: "SF Mono", "Fira Code", Consolas, monospace;
+  font-size: var(--font-size-xs);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+
+/* =============================================================================
+   32. ACCESSIBILITY UTILITIES
+   ============================================================================= */
+
+/* Visually hidden — still readable by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Hidden from both visual and screen readers */
+.hidden {
+  display: none !important;
+}
+
+/* Global focus style — applies to all focusable elements */
+:focus-visible {
+  outline: 3px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Skip link for keyboard users */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--space-4);
+  z-index: 9999;
+  background: var(--brand-primary);
+  color: #fff;
+  padding: var(--space-3) var(--space-5);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  transition: top var(--transition-fast);
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+/* High contrast mode support */
+@media (forced-colors: active) {
+  .btn,
+  .form-input,
+  .form-select,
+  .trust-badge,
+  .risk-level-badge {
+    border: 2px solid ButtonText;
+  }
+
+  .stop-alert {
+    background: Canvas;
+  }
+
+  .stop-alert-title {
+    color: ButtonText;
+  }
+
+  .stop-alert-icon {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .stop-alert-icon-bang {
+    color: Canvas;
+    forced-color-adjust: none;
+  }
+}
+
+/* Reduce motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+
+/* =============================================================================
+   33. DEV MODE VISIBILITY
+   Elements with .fga-internal-only are hidden by default.
+   When <html> has class fga-dev-mode (set by JS), they become visible.
+   ============================================================================= */
+
+.fga-internal-only {
+  display: none !important;
+}
+
+html.fga-dev-mode .fga-internal-only {
+  display: revert !important;
+}
+
+/* Special cases: flex containers need flex, not block */
+html.fga-dev-mode .results-detail.fga-internal-only {
+  display: flex !important;
+}
+
+html.fga-dev-mode .dev-tools-section.fga-internal-only {
+  display: flex !important;
+}
+
+html.fga-dev-mode .analysis-factors-row.fga-internal-only,
+html.fga-dev-mode .analysis-points-row.fga-internal-only {
+  display: flex !important;
+}
+
+
+/* =============================================================================
+   34. ANIMATIONS & TRANSITIONS
+   ============================================================================= */
+
+@keyframes slide-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.7); }
+}
+
+@keyframes observation-pulse {
+  0%, 100% { box-shadow: none; }
+  50%       { box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.4); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* State transitions for showing/hiding elements via .hidden removal */
+.scam-alert-card:not(.hidden) {
+  animation: slide-in-top var(--transition-slow);
+}
+
+.live-emergency-banner:not(.hidden) {
+  animation: slide-in-top var(--transition-base);
+}
+
+
+/* =============================================================================
+   35. RESPONSIVE — TABLET (≥ 640px)
+   ============================================================================= */
+
+@media (min-width: 640px) {
+
+  :root {
+    --content-padding: var(--space-6);
+  }
+
+  .mode-btn-group {
+    flex-direction: row;
+  }
+
+  .mode-btn {
+    flex: 1;
+    flex-direction: column;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .mode-btn-icon {
+    grid-row: auto;
+    font-size: var(--font-size-2xl);
+  }
+
+  .caller-identity-fields {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .caller-identity-fields .caller-field {
+    flex: 1;
+  }
+
+  .caller-identity-fields .caller-field-optional {
+    flex: 0 0 45%;
+  }
+
+  .trusted-contact-form-fields {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .trusted-contact-form-fields .form-field {
+    flex: 1;
+    min-width: 10rem;
+  }
+
+  .guardian-contact-form-fields {
+    flex-direction: row;
+  }
+
+  .guardian-contact-form-fields .form-field {
+    flex: 1;
+  }
+
+  .answer-buttons {
+    flex-direction: row;
+  }
+
+  .live-listening-buttons .btn {
+    flex: 0 0 auto;
+    width: auto;
+    padding: var(--space-3) var(--space-6);
+  }
+
+  .trusted-contact-action-buttons {
+    flex-direction: row;
+  }
+
+  .analysis-hero-inner {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--space-10);
+    align-items: flex-start;
+  }
+
+  .analysis-factors-row,
+  .analysis-points-row {
+    flex-direction: row;
+  }
+
+  .analysis-factors-row > *,
+  .analysis-points-row > * {
+    flex: 1;
+  }
+
+  .transcript-actions {
+    justify-content: flex-start;
+  }
+
+  .modal-inner {
+    border-radius: var(--radius-xl);
+    max-height: 85dvh;
+    margin-bottom: var(--space-8);
+  }
+
+  .modal {
+    align-items: center;
+  }
+
+  .suspicious-warning-actions {
+    justify-content: center;
+  }
+
+}
+
+
+/* =============================================================================
+   36. RESPONSIVE — DESKTOP (≥ 1024px)
+   ============================================================================= */
+
+@media (min-width: 1024px) {
+
+  :root {
+    --max-width: 720px;
+    --content-padding: var(--space-8);
+  }
+
+  .app-main {
+    padding-top: var(--space-8);
+    gap: var(--space-10);
+  }
+
+  section {
+    padding: var(--space-8);
+  }
+
+  .app-brand-name {
+    font-size: var(--font-size-lg);
+  }
+
+  .stop-alert-title {
+    font-size: calc(var(--font-size-3xl) * 1.15);
+  }
+
+  .stop-alert-actions {
+    max-width: 24rem;
+  }
+
+}
+
+
+/* =============================================================================
+   37. PRINT
+   Clean printout of the alert report for caregivers.
+   ============================================================================= */
+
+@media print {
+
+  .app-header,
+  .protection-mode-section,
+  .caller-screening-section,
+  .transcript-section,
+  .history-section,
+  .contacts-section,
+  .guardian-contacts-section,
+  .settings-section,
+  .dev-tools-section,
+  .transcript-actions,
+  .btn,
+  .modal:not(#alert-report-modal) {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+    color: black;
+    font-size: 12pt;
+  }
+
+  .results-section,
+  .results-detail,
+  .analysis-card,
+  .scam-alert-card {
+    display: block !important;
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+
+  a::after {
+    content: none;
+  }
+
+}
